@@ -16,11 +16,12 @@
     return api('/api/license').then(function (d) {
       license = d;
       var b = $('license-banner');
-      b.textContent = d.message || '';
+      // 会員でないときは、いつも上に「会員専用」の案内を出す（作ったものを見る・保存する・消すはできる）
+      b.textContent = isFree() ? '' : (d.message || '');
       b.classList.toggle('member', !isFree());
-      b.classList.toggle('hidden', !d.message);
+      b.classList.toggle('hidden', isFree() || !d.message);
       $('activate-panel').classList.toggle('hidden', !isFree());
-      $('free-credit').textContent = isFree() ? (d.freeCredit || '') : '';
+      if (d.joinUrl) $('activate-join').href = d.joinUrl;
       renderKinds();
     }).catch(function () {});
   }
@@ -140,14 +141,13 @@
     if (!Object.keys(specs).length) return;
     box.innerHTML = Object.keys(specs).map(function (k) {
       var s = specs[k];
-      var member = isFree() && k !== 'static';
-      return '<button type="button" class="kind' + (k === kind ? ' active' : '') + '" data-kind="' + k + '"><span class="kn">' + esc(s.label) + (member ? '<span class="member-tag">会員</span>' : '') + '</span><span class="kd">' + esc(s.counts.join('/')) + ' 個・' + s.size.w + 'x' + s.size.h + '</span></button>';
+      return '<button type="button" class="kind' + (k === kind ? ' active' : '') + '" data-kind="' + k + '"><span class="kn">' + esc(s.label) + '</span><span class="kd">' + esc(s.counts.join('/')) + ' 個・' + s.size.w + 'x' + s.size.h + '</span></button>';
     }).join('');
     box.querySelectorAll('.kind').forEach(function (b) { b.addEventListener('click', function () { kind = b.dataset.kind; renderKinds(); }); });
     var s = specs[kind];
     var sel = $('f-count'), cur = sel.value;
-    sel.innerHTML = s.counts.map(function (n) { return '<option value="' + n + '"' + (isFree() && n > 8 ? ' disabled' : '') + '>' + n + ' 個' + (n === (kind === 'animation' ? 16 : 32) ? '（おすすめ）' : '') + '</option>'; }).join('');
-    sel.value = s.counts.indexOf(parseInt(cur, 10)) >= 0 ? cur : (isFree() ? '8' : String(kind === 'animation' ? 16 : kind === 'emoji' ? 24 : 32));
+    sel.innerHTML = s.counts.map(function (n) { return '<option value="' + n + '"' + '>' + n + ' 個' + (n === (kind === 'animation' ? 16 : 32) ? '（おすすめ）' : '') + '</option>'; }).join('');
+    sel.value = s.counts.indexOf(parseInt(cur, 10)) >= 0 ? cur : String(kind === 'animation' ? 16 : kind === 'emoji' ? 24 : 32);
     $('kind-hint').textContent = s.hint;
     $('f-frames-wrap').classList.toggle('hidden', !s.animated);
     $('f-textmode').disabled = kind === 'emoji';

@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
 
-const { resolveLicense, activateByEmail, FREE_CREDIT } = require('../lib/ashura/license.js');
+const { resolveLicense, activateByEmail, LOCK_MESSAGE, JOIN_URL } = require('../lib/ashura/license.js');
 const configMod = require('../lib/stamp/config.js');
 const store = require('../lib/stamp/store.js');
 const pipeline = require('../lib/stamp/pipeline.js');
@@ -33,7 +33,7 @@ const START_PORT = parseInt(process.env.PORT || '4594', 10);
 let licensePromise = null;
 // 判定は license.js が覚えて裏で確かめ直す（2026-11-11）。起動時の判定を持ち続けず、毎回そこに聞く
 function getLicense() {
-  licensePromise = resolveLicense().then((l) => Object.assign(l, { freeCredit: FREE_CREDIT })).catch(() => ({ mode: 'free', message: 'ライセンス判定に失敗したためフリー版で動作します。', freeCredit: FREE_CREDIT }));;
+  licensePromise = resolveLicense().catch(() => ({ mode: 'free', message: LOCK_MESSAGE }));
   return licensePromise;
 }
 
@@ -71,7 +71,7 @@ async function handleActivate(req, res) {
   } catch (e) { sendJSON(res, { activated: false, message: e.message }, 500); }
 }
 function handleLicense(req, res) {
-  getLicense().then((lic) => sendJSON(res, { mode: lic.mode, message: lic.message, freeCredit: FREE_CREDIT, freeRule: '静止画 8 個まで' }));
+  getLicense().then((lic) => sendJSON(res, { mode: lic.mode, message: lic.message, joinUrl: JOIN_URL }));
 }
 async function handleConfigGet(req, res) {
   const cfg = configMod.loadConfig();
@@ -135,7 +135,7 @@ function getSet(res, id) {
 function handleSetGet(req, res, id) {
   const g = getSet(res, id); if (!g) return;
   const { cfg, p } = g;
-  const out = Object.assign({}, p, { dir: p.dir, freeCredit: FREE_CREDIT });
+  const out = Object.assign({}, p, { dir: p.dir });
   sendJSON(res, out);
 }
 async function handleSetAction(req, res, id, action, no) {
@@ -182,7 +182,7 @@ function serveFile(res, filePath, extraHeaders) {
   });
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
     const url = (req.url || '/').split('?')[0];
     const m = req.method;
@@ -190,6 +190,9 @@ const server = http.createServer((req, res) => {
 
     if (seg[0] === 'api') {
       const a = seg[1];
+      // 会員でないときは、作る・変える操作を受けない。通すのは 見る・保存する（GET）、消す、フォルダを開く、会員認証 だけ
+      const openOp = m === 'GET' || m === 'DELETE' || a === 'activate' || a === 'open-data-dir' || (a === 'sets' && seg[3] === 'open' && !seg[4]);
+      if (!openOp && (await getLicense()).mode !== 'full') return sendJSON(res, { error: LOCK_MESSAGE, needMember: true, locked: true }, 403);
       if (m === 'GET' && a === 'license') return handleLicense(req, res);
       if (m === 'POST' && a === 'activate') return handleActivate(req, res);
       if (m === 'GET' && a === 'config') return handleConfigGet(req, res);
@@ -307,6 +310,9 @@ const [, , cmd, arg, arg2, ...rest] = process.argv;
 const fail = (e) => { console.error(e.message); process.exit(1); };
 // 終わったら明示的に抜ける（残ったタイマー等で CLI が終了しないのを防ぐ）
 const finish = () => process.exit(0);
+// 作るコマンドは会員だけ（キャラクター一覧を見る・起動は通す）
+const MAKE_CMDS = ['run', 'plan', 'generate', 'regen', 'recompose', 'export', 'merge'];
+function main() {
 if (cmd === 'run' && arg) cliCreate(arg, true).then(finish, fail);
 else if (cmd === 'plan' && arg) cliCreate(arg, false).then(finish, fail);
 else if (cmd === 'generate' && arg) cliGenerate(arg).then(finish, fail);
@@ -316,3 +322,6 @@ else if (cmd === 'export' && arg) { try { cliExport(arg); } catch (e) { fail(e);
 else if (cmd === 'merge' && arg && arg2) { try { const cfg = configMod.loadConfig(); const p = pipeline.mergeSets(cfg, [arg2, ...rest], arg); printOutputs(cfg, p.id); } catch (e) { fail(e); } }
 else if (cmd === 'characters') { for (const c of store.listCharacters(configMod.loadConfig().dataDir)) console.log(`${c.id}\t${c.name}\t${c.referencePath}`); }
 else listen(START_PORT, 20);
+}
+if (MAKE_CMDS.includes(cmd)) getLicense().then((lic) => { if (lic.mode !== 'full') { console.error('[stampmaker] ' + LOCK_MESSAGE); process.exit(1); } main(); });
+else main();
