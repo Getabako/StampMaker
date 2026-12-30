@@ -50,7 +50,9 @@ function readBody(req, limit) {
     req.on('error', () => resolve(body));
   });
 }
-async function readJSONBody(req) { try { return JSON.parse(await readBody(req)) || {}; } catch { return {}; } }
+async function readJSONBody(req, limit) { try { return JSON.parse(await readBody(req, limit)) || {}; } catch { return {}; } }
+// 画面に出す場所は、自分の名前が入った部分を ~ に置きかえる（画面を人に見せても名前が出ないように）
+function tilde(p) { const h = require('os').homedir(); const s = String(p || ''); return s === h || s.startsWith(h + path.sep) ? '~' + s.slice(h.length) : s; }
 function openPath(p) {
   const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
   exec(`${opener} "${p}"`, () => {});
@@ -75,11 +77,11 @@ function handleLicense(req, res) {
 }
 async function handleConfigGet(req, res) {
   const cfg = configMod.loadConfig();
-  sendJSON(res, { config: cfg, configPath: configMod.CONFIG_PATH, specs: specsForClient(), textLimits: TEXT_LIMITS, characters: store.listCharacters(cfg.dataDir).map(publicChar), env: await pipeline.environment() });
+  sendJSON(res, { config: Object.assign({}, cfg, { dataDir: tilde(cfg.dataDir) }), configPath: tilde(configMod.CONFIG_PATH), specs: specsForClient(), textLimits: TEXT_LIMITS, characters: store.listCharacters(cfg.dataDir).map(publicChar), env: await pipeline.environment() });
 }
 async function handleConfigPost(req, res) {
   const body = await readJSONBody(req);
-  try { const cfg = configMod.saveConfig(body); sendJSON(res, { ok: true, config: cfg, env: await pipeline.environment() }); }
+  try { const cfg = configMod.saveConfig(body); sendJSON(res, { ok: true, config: Object.assign({}, cfg, { dataDir: tilde(cfg.dataDir) }), env: await pipeline.environment() }); }
   catch (e) { sendJSON(res, { error: e.message }, 400); }
 }
 function publicChar(c) { return { id: c.id, name: c.name, description: c.description, speech: c.speech, bundled: !!c.bundled, image: `/characters/${encodeURIComponent(c.id)}/reference.png` }; }
@@ -88,10 +90,25 @@ function handleCharacters(req, res) {
   sendJSON(res, { characters: store.listCharacters(cfg.dataDir).map(publicChar) });
 }
 async function handleCharacterAdd(req, res) {
-  const body = await readJSONBody(req);
+  const body = await readJSONBody(req, 40e6);
   const cfg = configMod.loadConfig();
-  try { const c = store.addCharacter(cfg.dataDir, body, String(body.imagePath || '').trim().replace(/^~(?=$|\/)/, require('os').homedir())); sendJSON(res, { ok: true, character: publicChar(c) }); }
-  catch (e) { sendJSON(res, { error: e.message }, 400); }
+  let tmp = '';
+  try {
+    let imagePath = String(body.imagePath || '').trim().replace(/^~(?=$|\/)/, require('os').homedir());
+    // 画面で選んだ画像（PNG）は中身がそのまま届く。いったんファイルに置いてから登録する
+    const m = /^data:image\/png;base64,(.+)$/.exec(String(body.imageData || ''));
+    if (body.imageData && !m) throw new Error('PNG の画像を選んでください');
+    if (m) {
+      tmp = path.join(cfg.dataDir, 'characters', `.upload_${Date.now()}.png`);
+      fs.mkdirSync(path.dirname(tmp), { recursive: true });
+      fs.writeFileSync(tmp, Buffer.from(m[1], 'base64'));
+      imagePath = tmp;
+    }
+    if (!imagePath) throw new Error('キャラクターの画像を選んでください');
+    const c = store.addCharacter(cfg.dataDir, body, imagePath);
+    sendJSON(res, { ok: true, character: publicChar(c) });
+  } catch (e) { sendJSON(res, { error: String(e.message || '').replace(tmp || '\u0000', '選んだ画像') }, 400); }
+  finally { if (tmp) try { fs.rmSync(tmp, { force: true }); } catch {} }
 }
 function handleCharacterDelete(req, res, id) {
   const cfg = configMod.loadConfig();

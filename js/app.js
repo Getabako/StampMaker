@@ -8,6 +8,7 @@
   function del(url) { return api(url, { method: 'DELETE' }); }
   function fmtDate(t) { var d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function z2(n) { return String(n).padStart(2, '0'); }
+  function ic(name) { return '<svg class="ic"><use href="#i-' + name + '"/></svg>'; }
 
   // ---------- ライセンス ----------
   var license = { mode: 'free' };
@@ -73,17 +74,17 @@
       renderCharPick();
       $('spec-list').innerHTML = Object.keys(specs).map(function (k) {
         var s = specs[k];
-        return '<li><b>' + esc(s.label) + '</b>: ' + esc(s.counts.join(' / ')) + ' 個、' + s.size.w + 'x' + s.size.h + 'px 以内' + (s.animated ? '、APNG 5〜20 コマ・最大 4 秒' : '') + '。' + esc(s.hint) + '</li>';
-      }).join('') + '<li><b>共通</b>: メイン画像 240x240、タブ画像 96x74、PNG 透過、偶数サイズ、1 個 1MB 以下。タイトル 40 文字・説明文 160 文字（全角は 2 文字換算）。</li>';
+        return '<li><b>' + esc(s.label) + '</b>: ' + esc(s.counts.join(' / ')) + ' 個、' + s.size.w + 'x' + s.size.h + 'px 以内' + (s.animated ? '、5〜20 コマ・最大 4 秒' : '') + '</li>';
+      }).join('') + '<li><b>共通</b>: メイン画像 240x240、タブ画像 96x74、背景は透明、1 個 1MB 以下。タイトル 40 文字・説明文 160 文字まで（全角は 2 文字ぶん）。</li>';
     });
   }
   function renderEnv(env) {
-    var rows = [['codex CLI（企画・画像生成・点検に必須）', env.codex, 'brew install codex のあと codex login してください（Windows: npm i -g @openai/codex）。0.150 以上が必要です']];
+    var rows = [['Codex（絵とセリフを作る AI）', env.codex, 'Codex が見つかりません。brew install codex のあと codex login してください（Windows: npm i -g @openai/codex）']];
     $('env-check').innerHTML = rows.map(function (r) {
-      return '<div class="env-row"><span class="' + (r[1] ? 'ok' : 'ng') + '">' + (r[1] ? '○' : '×') + '</span><span>' + esc(r[0]) + (r[1] ? '' : '<br><span class="note">' + esc(r[2]) + '</span>') + '</span></div>';
+      return '<div class="env-row"><span class="' + (r[1] ? 'ok' : 'ng') + '">' + ic(r[1] ? 'check' : 'x') + '</span><span>' + esc(r[0]) + (r[1] ? '　使えます' : '<br><span class="note">' + esc(r[2]) + '</span>') + '</span></div>';
     }).join('');
     var warn = $('env-warning');
-    if (!env.codex) { warn.textContent = 'codex CLI が見つかりません。生成には codex（ChatGPT サブスク）が必要です。設定タブの環境チェックを確認してください。'; warn.classList.remove('hidden'); }
+    if (!env.codex) { warn.textContent = 'Codex が見つかりません。作るには Codex（ChatGPT の有料プラン）が必要です。「設定」で確かめてください。'; warn.classList.remove('hidden'); }
     else warn.classList.add('hidden');
   }
   $('btn-save-settings').addEventListener('click', function () {
@@ -96,12 +97,15 @@
   // ---------- キャラクター ----------
   var picked = [];
   function charCard(c, on, withDelete) {
-    return '<div class="char-card' + (on ? ' on' : '') + '" data-id="' + esc(c.id) + '">' +
+    // 選ぶ画面では押せるカード（ボタン）、一覧では押せない入れ物
+    var tag = withDelete ? 'div' : 'button';
+    return '<' + tag + (withDelete ? '' : ' type="button"') + ' class="char-card' + (withDelete ? ' plain' : '') + (on ? ' on' : '') + '" data-id="' + esc(c.id) + '">' +
+      (withDelete ? '' : '<span class="pick-mark">' + ic('check') + '</span>') +
       '<img src="' + esc(c.image) + '" alt="">' +
       '<span class="cn">' + esc(c.name) + '</span>' +
-      '<span class="cd">' + esc(c.description) + '</span>' +
-      (withDelete ? (c.bundled ? '<span class="tag">同梱</span>' : '<button type="button" class="ghost small danger del-char" data-id="' + esc(c.id) + '">削除</button>') : '') +
-      '</div>';
+      (withDelete ? '<span class="cd">' + esc(c.description) + '</span>' : '') +
+      (withDelete ? (c.bundled ? '<span class="tag">見本のキャラクター</span>' : '<button type="button" class="ghost small danger del-char" data-id="' + esc(c.id) + '">' + ic('trash') + '削除</button>') : '') +
+      '</' + tag + '>';
   }
   function renderCharPick() {
     var box = $('char-pick');
@@ -125,23 +129,44 @@
       renderCharPick();
     });
   }
+  // 画像は「画像を選ぶ」ボタンで選ぶ（場所を文字で打たせない）
+  var pickedImage = '';
+  $('c-pick').addEventListener('click', function () { $('c-file').click(); });
+  $('c-file').addEventListener('change', function () {
+    var f = $('c-file').files[0];
+    if (!f) return;
+    if (f.type !== 'image/png') { $('char-msg').textContent = 'PNG の画像を選んでください。'; return; }
+    var r = new FileReader();
+    r.onload = function () {
+      pickedImage = String(r.result);
+      $('c-preview').src = pickedImage; $('c-preview').classList.remove('hidden');
+      $('c-file-name').textContent = f.name;
+      $('char-msg').textContent = '';
+    };
+    r.readAsDataURL(f);
+  });
   $('btn-add-char').addEventListener('click', function () {
-    var body = { name: $('c-name').value, imagePath: $('c-image').value, description: $('c-desc').value, speech: $('c-speech').value };
-    $('char-msg').textContent = '追加中…';
+    if (!pickedImage) { $('char-msg').textContent = 'キャラクターの絵を選んでください。'; return; }
+    var body = { name: $('c-name').value, imageData: pickedImage, description: $('c-desc').value, speech: $('c-speech').value };
+    $('char-msg').textContent = '追加しています';
     postJSON('/api/characters', body).then(function (d) {
-      $('char-msg').textContent = d.ok ? '追加しました。' : (d.error || '追加できませんでした');
-      if (d.ok) { $('c-name').value = ''; $('c-image').value = ''; $('c-desc').value = ''; $('c-speech').value = ''; loadChars(); }
+      $('char-msg').textContent = d.ok ? '追加しました。「作る」で選べます。' : (d.error || '追加できませんでした');
+      if (d.ok) { $('c-name').value = ''; $('c-desc').value = ''; $('c-speech').value = ''; pickedImage = ''; $('c-file').value = ''; $('c-preview').classList.add('hidden'); $('c-file-name').textContent = ''; loadChars(); }
     });
   });
+  $('btn-goto-chars').addEventListener('click', function () { showView('chars'); });
 
   // ---------- 種類 ----------
   var kind = 'static';
+  // 画面に出す短い名前とアイコン
+  var KIND_NAMES = { static: ['スタンプ', 'smile'], big: ['BIG', 'big'], message: ['メッセージ', 'msg'], animation: ['動くスタンプ', 'film'], emoji: ['絵文字', 'emoji'] };
   function renderKinds() {
     var box = $('kind-grid');
     if (!Object.keys(specs).length) return;
     box.innerHTML = Object.keys(specs).map(function (k) {
       var s = specs[k];
-      return '<button type="button" class="kind' + (k === kind ? ' active' : '') + '" data-kind="' + k + '"><span class="kn">' + esc(s.label) + '</span><span class="kd">' + esc(s.counts.join('/')) + ' 個・' + s.size.w + 'x' + s.size.h + '</span></button>';
+      var n = KIND_NAMES[k] || [s.short, 'smile'];
+      return '<button type="button" class="kind' + (k === kind ? ' active' : '') + '" data-kind="' + k + '">' + ic(n[1]) + '<span class="kn">' + esc(n[0]) + '</span><span class="kd">' + s.counts[0] + '〜' + s.counts[s.counts.length - 1] + ' 個</span></button>';
     }).join('');
     box.querySelectorAll('.kind').forEach(function (b) { b.addEventListener('click', function () { kind = b.dataset.kind; renderKinds(); }); });
     var s = specs[kind];
@@ -164,32 +189,37 @@
     var btn = $('btn-submit'); btn.disabled = true;
     postJSON('/api/create', body).then(function (d) {
       if (d.error) { alert(d.error); return; }
-      $('submit-note').textContent = auto ? '受け付けました。企画 2〜3 分、画像は 1 個 1〜2 分（アニメはさらに 3〜5 分）。完成すると「セットの一覧」に ZIP が付きます。画面を閉じても続きます。' : '受け付けました。2〜3 分で企画（セリフ一覧）ができます。「セットの一覧」から開いて確認し、「描き始める」を押してください。';
+      $('submit-note').textContent = auto ? '受け付けました。1 個 1〜2 分かかります。' : '受け付けました。2〜3 分で企画ができます。';
+      var jb = $('jobs'); if (jb) jb.scrollIntoView({ behavior: 'smooth', block: 'center' });
       pollJobs();
     }).finally(function () { btn.disabled = false; });
   });
-  $('f-auto').addEventListener('change', function () { $('btn-submit').textContent = $('f-auto').value === 'auto' ? '一気に作る' : '企画を作る'; });
+  $('f-auto').addEventListener('change', function () { $('btn-submit-label').textContent = $('f-auto').value === 'auto' ? '一気に作る' : '企画を作る'; });
 
   // ---------- ジョブ ----------
-  var jobTimer = null, lastJobsJSON = '';
+  var jobTimer = null, lastJobsJSON = '', lastJobs = [];
+  function jobActive(j) { return j.stage !== 'done' && j.stage !== 'error'; }
+  function jobHtml(j, withOpen) {
+    return '<div class="job' + (j.stage === 'error' ? ' error' : '') + (j.stage === 'done' ? ' done' : '') + '"><div class="jrow"><div><div class="jl">' + esc(j.label) + '</div><div class="js">' + (jobActive(j) ? '<span class="spin"></span>' : '') + esc(j.stageLabel) + (j.detail ? '　' + esc(j.detail) : '') + '</div></div>' +
+      (withOpen && j.projectId ? '<button type="button" class="' + (j.stage === 'done' ? 'primary' : 'ghost') + ' small open-job" data-id="' + esc(j.projectId) + '">ひらく' + ic('next') + '</button>' : '') + '</div>' +
+      (j.error ? '<div class="je">' + esc(j.error) + '</div>' : '') + '<div class="bar"><i style="width:' + (j.progress || 0) + '%"></i></div></div>';
+  }
   function renderJobs(jobs) {
     var box = $('jobs');
-    if (!jobs.length) { box.innerHTML = '<p class="note">まだ処理はありません。</p>'; return; }
-    box.innerHTML = jobs.slice(0, 8).map(function (j) {
-      return '<div class="job' + (j.stage === 'error' ? ' error' : '') + '"><div class="jl">' + esc(j.label) + '</div><div class="js">' + esc(j.stageLabel) + (j.detail ? ' — ' + esc(j.detail) : '') + '</div>' +
-        (j.error ? '<div class="je">' + esc(j.error) + '</div>' : '') + '<div class="bar"><i style="width:' + (j.progress || 0) + '%"></i></div></div>';
-    }).join('');
+    if (!jobs.length) { box.innerHTML = '<p class="note">まだ何も作っていません。</p>'; return; }
+    box.innerHTML = jobs.slice(0, 8).map(function (j) { return jobHtml(j, true); }).join('');
+    box.querySelectorAll('.open-job').forEach(function (b) { b.addEventListener('click', function () { openSet(b.dataset.id); }); });
   }
   function pollJobs() {
     api('/api/jobs').then(function (d) {
       var jobs = d.jobs || [];
       var s = JSON.stringify(jobs.map(function (j) { return [j.id, j.stage, j.progress, j.detail]; }));
       if (s !== lastJobsJSON) {
-        lastJobsJSON = s; renderJobs(jobs);
+        lastJobsJSON = s; lastJobs = jobs; renderJobs(jobs);
         if (currentSet) openSet(currentSet, true);
         if (!$('view-list').classList.contains('hidden')) loadSets();
       }
-      var active = jobs.some(function (j) { j.stage !== 'done' && j.stage !== 'error'; return j.stage !== 'done' && j.stage !== 'error'; });
+      var active = jobs.some(jobActive);
       clearTimeout(jobTimer);
       jobTimer = setTimeout(pollJobs, active ? 3000 : 15000);
     }).catch(function () { clearTimeout(jobTimer); jobTimer = setTimeout(pollJobs, 10000); });
@@ -200,7 +230,7 @@
     return api('/api/sets').then(function (d) {
       var sets = d.sets || [];
       var box = $('set-list');
-      if (!sets.length) { box.innerHTML = '<p class="note">まだセットがありません。「作る」タブから始めてください。</p>'; return; }
+      if (!sets.length) { box.innerHTML = '<p class="note">まだありません。「作る」から始めます。</p>'; return; }
       box.innerHTML = sets.map(function (s) {
         var thumb = s.done ? '/files/' + encodeURIComponent(s.id) + '/stickers/' + z2(s.mainNo || 1) + '.png?t=' + s.updatedAt : '';
         var badge = s.status === 'done' ? 'done' : s.status === 'error' ? 'error' : s.status === 'running' ? 'running' : '';
@@ -208,7 +238,7 @@
           '<img src="' + esc(thumb) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
           '<div><div class="st">' + esc(s.title) + '<span class="badge ' + badge + '">' + esc(s.statusLabel) + '</span></div>' +
           '<div class="sm">' + esc(s.kindLabel) + ' ' + s.count + ' 個（完成 ' + s.done + '）・' + esc(s.characters.join('・')) + '・' + fmtDate(s.createdAt) + '</div></div>' +
-          '<div class="sa"><button type="button" class="ghost small open-set" data-id="' + esc(s.id) + '">開く</button> <button type="button" class="ghost small danger del-set" data-id="' + esc(s.id) + '">削除</button></div></div>';
+          '<div class="sa"><button type="button" class="primary small open-set" data-id="' + esc(s.id) + '">ひらく' + ic('next') + '</button> <button type="button" class="ghost small danger del-set" data-id="' + esc(s.id) + '">' + ic('trash') + '削除</button></div></div>';
       }).join('');
       box.querySelectorAll('.open-set').forEach(function (b) { b.addEventListener('click', function () { openSet(b.dataset.id); }); });
       box.querySelectorAll('.del-set').forEach(function (b) { b.addEventListener('click', function () { if (!confirm('このセットを削除しますか？（画像も消えます）')) return; del('/api/sets/' + encodeURIComponent(b.dataset.id)).then(loadSets); }); });
@@ -234,17 +264,20 @@
     var html = '';
     var badge = p.status === 'done' ? 'done' : p.status === 'error' ? 'error' : p.status === 'running' ? 'running' : '';
     html += '<section class="card"><div class="row-between"><h2>' + esc(plan ? plan.title : p.title) + '<span class="badge ' + badge + '">' + esc(p.statusLabel) + '</span></h2>' +
-      '<div><button type="button" class="ghost small" id="d-open">保存フォルダを開く</button></div></div>';
+      '<div><button type="button" class="ghost small" id="d-open">' + ic('folder') + '保存フォルダを開く</button></div></div>';
+    // このセットを作っている最中なら、進み具合をここにも出す
+    var run = lastJobs.filter(function (j) { return j.projectId === p.id && jobActive(j); })[0];
+    if (run) html += '<div class="jobs" style="margin-bottom:0.9rem">' + jobHtml(run, false) + '</div>';
     html += '<div class="meta-grid"><div><b>種類</b> ' + esc(p.kindLabel) + ' ' + p.count + ' 個</div><div><b>キャラ</b> ' + esc(p.characters.map(function (c) { return c.name; }).join('・')) + '</div><div><b>作成</b> ' + fmtDate(p.createdAt) + '</div></div>';
     if (p.error) html += '<div class="problems" style="margin-top:0.8rem">' + esc(p.error) + '</div>';
     if (plan) {
-      html += '<p style="margin:0.8rem 0 0"><b>コンセプト:</b> ' + esc(plan.concept) + '</p><p style="margin:0.3rem 0 0"><b>説明文:</b> ' + esc(plan.description) + '</p>';
+      html += '<p style="margin:0.8rem 0 0"><b>ねらい</b>　' + esc(plan.concept) + '</p><p style="margin:0.3rem 0 0"><b>説明文</b>　' + esc(plan.description) + '</p>';
     }
     html += '</section>';
 
     if (!plan) {
       html += p.status === 'running'
-        ? '<section class="card"><p class="note">企画を作成中です。しばらくお待ちください。</p></section>'
+        ? '<section class="card"><p class="note">企画を考えています。2〜3 分かかります。</p></section>'
         : '<section class="card"><p class="note">企画を作れませんでした。時間を置いてからやり直してください。</p><button type="button" class="primary small" id="d-generate">企画からやり直す</button></section>';
       $('detail').innerHTML = html; bindDetail(p); return;
     }
@@ -252,34 +285,36 @@
     // 書き出し
     if (p.outputs && p.outputs.zip) {
       var probs = p.outputs.problems || [];
-      html += '<section class="card"><h2>書き出し（LINE Creators Market にそのままアップロードできる ZIP）</h2>' +
+      html += '<section class="card"><h2>できあがり（LINE に出す ZIP）</h2>' +
         '<div class="preview-row">' +
-        (p.outputs.main ? '<figure><img src="' + fileUrl(p, 'export/main.png') + '" width="120" height="120" alt=""><figcaption>main.png 240x240</figcaption></figure>' : '') +
-        '<figure><img src="' + fileUrl(p, 'export/tab.png') + '" width="96" height="74" alt=""><figcaption>tab.png 96x74</figcaption></figure>' +
-        '<div><a class="ghost" style="display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;padding:.6rem 1.2rem;border:1px solid var(--line);border-radius:999px;color:var(--green-deep)" href="' + fileUrl(p, p.outputs.zip) + '"><svg class="ic"><use href="#i-download"/></svg>ZIP をダウンロード</a>' +
-        ' <a class="ghost" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;padding:.6rem 1.2rem;border:1px solid var(--line);border-radius:999px;color:var(--green-deep)" href="' + fileUrl(p, 'export/line-autofill.html') + '">LINE に一括入力</a>' +
-        '<p class="note">' + p.outputs.files + ' ファイル・' + Math.round(p.outputs.totalBytes / 1024) + ' KB。申請メモは export/README.md。「LINE に一括入力」のボタンをブックマークバーへドラッグし、LINE Creators Market の新規登録ページで押すと登録情報がまとめて入ります。</p></div></div>' +
-        (probs.length ? '<div class="problems" style="margin-top:0.8rem">要確認: ' + esc(probs.join(' / ')) + '</div>' : '<div class="ok-box" style="margin-top:0.8rem">仕様チェック: 問題なし（サイズ・偶数・1MB・コマ数）</div>') +
+        (p.outputs.main ? '<figure><img src="' + fileUrl(p, 'export/main.png') + '" width="120" height="120" alt=""><figcaption>メイン画像</figcaption></figure>' : '') +
+        '<figure><img src="' + fileUrl(p, 'export/tab.png') + '" width="96" height="74" alt=""><figcaption>タブ画像</figcaption></figure>' +
+        '<div class="out-actions"><a class="abtn primary" href="' + fileUrl(p, p.outputs.zip) + '">' + ic('download') + 'ZIP をダウンロード</a>' +
+        ' <a class="abtn ghost" target="_blank" rel="noopener" href="' + fileUrl(p, 'export/line-autofill.html') + '">' + ic('pen') + '登録の入力を楽にする</a>' +
+        '<p class="note">' + p.outputs.files + ' ファイル・' + Math.round(p.outputs.totalBytes / 1024) + ' KB。説明文と申請のメモも、保存フォルダに入っています。</p></div></div>' +
+        (probs.length ? '<div class="problems" style="margin-top:0.8rem">確かめてください: ' + esc(probs.join(' / ')) + '</div>' : '<div class="ok-box" style="margin-top:0.8rem">' + ic('check') + 'LINE の決まりに合っています（大きさ・1MB 以内' + (specs[p.kind] && specs[p.kind].animated ? '・コマ数' : '') + '）</div>') +
         '</section>';
     }
 
     // スタンプ一覧（画像）
-    html += '<section class="card"><div class="row-between"><h2>スタンプ（クリックで選択 → 下で修正）</h2><div>' +
-      (p.status !== 'running' ? '<button type="button" class="primary small" id="d-generate">' + (p.stickers.some(function (s) { return s.status === 'done'; }) ? '未完成の分を描く' : '描き始める') + '</button> ' : '') +
-      (p.stickers.some(function (s) { return s.status === 'done'; }) && p.status !== 'running' ? '<button type="button" class="ghost small" id="d-export">ZIP を作り直す</button>' : '') +
+    var anyDone = p.stickers.some(function (s) { return s.status === 'done'; });
+    var allDone = anyDone && p.stickers.every(function (s) { return s.status === 'done'; });
+    html += '<section class="card"><div class="row-between"><h2>スタンプ</h2><div class="btn-row">' +
+      (p.status !== 'running' && !allDone ? '<button type="button" class="primary" id="d-generate">' + ic('brush') + (anyDone ? '残りを描く' : '描き始める') + '</button> ' : '') +
+      (anyDone && p.status !== 'running' ? '<button type="button" class="ghost small" id="d-export">' + ic('refresh') + 'ZIP を作り直す</button>' : '') +
       '</div></div><div class="sticker-grid">';
     plan.stickers.forEach(function (ps) {
       var st = p.stickers.find(function (x) { return x.no === ps.no; }) || { status: 'pending' };
       var img = st.status === 'done' || st.status === 'drawn' ? fileUrl(p, 'stickers/' + z2(ps.no) + '.png') : (st.raw ? fileUrl(p, st.raw) : '');
-      html += '<div class="sticker' + (isBig ? ' big' : '') + (st.status === 'done' ? '' : ' pending') + (selectedNo === ps.no ? ' sel' : '') + '" data-no="' + ps.no + '">' +
+      html += '<button type="button" class="sticker' + (isBig ? ' big' : '') + (st.status === 'done' ? '' : ' pending') + (selectedNo === ps.no ? ' sel' : '') + '" data-no="' + ps.no + '">' +
         '<span class="no">' + z2(ps.no) + '</span>' + (plan.mainNo === ps.no ? '<span class="mark">メイン</span>' : plan.tabNo === ps.no ? '<span class="mark">タブ</span>' : '') +
-        (img ? '<img src="' + img + '" alt="">' : '<div style="aspect-ratio:37/32;background:var(--paper);border-radius:8px"></div>') +
-        '<div class="ph">' + esc(ps.phrase || '（文字なし）') + '</div>' +
-        (st.issue && st.status !== 'done' ? '<div class="ng">' + esc(st.issue) + '</div>' : '') +
-        (st.status === 'pending' ? '<div class="ng" style="color:var(--muted)">未生成</div>' : '') +
-        '</div>';
+        (img ? '<img src="' + img + '" alt="">' : '<span class="empty">' + ic('image') + '</span>') +
+        '<span class="ph">' + esc(ps.phrase || '（文字なし）') + '</span>' +
+        (st.issue && st.status !== 'done' ? '<span class="ng">' + esc(st.issue) + '</span>' : '') +
+        (st.status === 'pending' ? '<span class="ng" style="color:var(--muted)">これから描きます</span>' : '') +
+        '</button>';
     });
-    html += '</div>';
+    html += '</div>' + (anyDone && !selectedNo ? '<p class="note">直したいスタンプを押すと、その 1 個だけ作り直せます。</p>' : '');
 
     // 1 個の修正パネル
     if (selectedNo) {
@@ -297,30 +332,30 @@
         (specs[p.kind] && specs[p.kind].animated ? '<div class="field"><label>動き</label><input type="text" id="e-motion" value="' + esc(ps.motion) + '"></div>' : '') +
         '<div class="field wide"><label>作り直しの指示（任意。例: 文字をもっと大きく / 顔をもっと笑顔に / 背景の色が残っている）</label><input type="text" id="e-instruction" placeholder="前回の絵のどこを直すか"></div>' +
         '</div><div class="actions">' +
-        (p.status !== 'running' ? '<button type="button" class="primary" id="e-regen">この 1 個を作り直す</button>' : '<span class="note">処理中は作り直せません。終わるまでお待ちください。</span>') +
+        (p.status !== 'running' ? '<button type="button" class="primary" id="e-regen">' + ic('refresh') + 'この 1 個を作り直す</button>' : '<span class="note">作っている間は直せません。終わるまでお待ちください。</span>') +
         '<button type="button" class="ghost" id="e-main">メイン画像にする</button><button type="button" class="ghost" id="e-tab">タブ画像にする</button>' +
-        '<button type="button" class="ghost" id="e-close">閉じる</button></div></div>';
+        '<button type="button" class="ghost" id="e-close">' + ic('x') + '閉じる</button></div></div>';
     }
     html += '</section>';
 
     // 企画の表（全体編集）
-    html += '<section class="card"><div class="row-between"><h2>企画（セリフ一覧）</h2><div>' +
-      '<button type="button" class="ghost small" id="d-edit-plan">' + (editingPlan ? '編集をやめる' : '表で編集する') + '</button></div></div>';
+    html += '<section class="card"><div class="row-between"><h2>企画（セリフの一覧）</h2><div>' +
+      '<button type="button" class="ghost small" id="d-edit-plan">' + ic(editingPlan ? 'x' : 'pen') + (editingPlan ? '編集をやめる' : '表で編集する') + '</button></div></div>';
     if (editingPlan) {
       html += '<div class="form-grid" style="margin-bottom:0.8rem"><div class="field"><label>タイトル（' + textLimits.title + ' 文字以内・全角 2 換算）</label><input type="text" id="pl-title" value="' + esc(plan.title) + '"></div><div class="field"><label>メイン / タブ</label><div style="display:flex;gap:.5rem"><input type="text" id="pl-main" value="' + plan.mainNo + '" style="width:5rem"><input type="text" id="pl-tab" value="' + plan.tabNo + '" style="width:5rem"></div></div><div class="field wide"><label>説明文（' + textLimits.description + ' 文字以内）</label><textarea id="pl-desc" rows="2">' + esc(plan.description) + '</textarea></div></div>';
-      html += '<table class="plan-table"><thead><tr><th>#</th><th>セリフ</th><th>表情</th><th>ポーズ</th><th>構図</th><th>向き</th><th>小物</th>' + (specs[p.kind] && specs[p.kind].animated ? '<th>動き</th>' : '') + '</tr></thead><tbody>';
+      html += '<div class="table-wrap"><table class="plan-table"><thead><tr><th>#</th><th>セリフ</th><th>表情</th><th>ポーズ</th><th>構図</th><th>向き</th><th>小物</th>' + (specs[p.kind] && specs[p.kind].animated ? '<th>動き</th>' : '') + '</tr></thead><tbody>';
       plan.stickers.forEach(function (ps) {
         html += '<tr data-no="' + ps.no + '"><td class="n">' + z2(ps.no) + '</td><td><input data-k="phrase" value="' + esc(ps.phrase) + '"></td><td><input data-k="expression" value="' + esc(ps.expression) + '"></td><td><input data-k="pose" value="' + esc(ps.pose) + '"></td><td><input data-k="framing" value="' + esc(ps.framing || '') + '"></td><td><input data-k="angle" value="' + esc(ps.angle || '') + '"></td><td><input data-k="props" value="' + esc(ps.props) + '"></td>' + (specs[p.kind] && specs[p.kind].animated ? '<td><input data-k="motion" value="' + esc(ps.motion) + '"></td>' : '') + '</tr>';
       });
-      html += '</tbody></table><div class="actions"><button type="button" class="primary" id="pl-save">企画を保存</button><span class="note">変えたスタンプは未生成に戻り、「未完成の分を描く」で描き直せます。</span></div>';
+      html += '</tbody></table></div><div class="actions"><button type="button" class="primary" id="pl-save">' + ic('check') + '企画を保存</button><span class="note">変えたスタンプは、「残りを描く」で描き直せます。</span></div>';
     } else {
-      html += '<table class="plan-table"><thead><tr><th>#</th><th>セリフ</th><th>表情</th><th>ポーズ</th><th>構図</th><th>向き</th><th>小物</th>' + (specs[p.kind] && specs[p.kind].animated ? '<th>動き</th>' : '') + '</tr></thead><tbody>';
+      html += '<div class="table-wrap"><table class="plan-table"><thead><tr><th>#</th><th>セリフ</th><th>表情</th><th>ポーズ</th><th>構図</th><th>向き</th><th>小物</th>' + (specs[p.kind] && specs[p.kind].animated ? '<th>動き</th>' : '') + '</tr></thead><tbody>';
       plan.stickers.forEach(function (ps) {
         html += '<tr><td class="n">' + z2(ps.no) + '</td><td>' + esc(ps.phrase || '（文字なし）') + '</td><td>' + esc(ps.expression) + '</td><td>' + esc(ps.pose) + '</td><td>' + esc(ps.framing || '') + '</td><td>' + esc(ps.angle || '') + '</td><td>' + esc(ps.props) + '</td>' + (specs[p.kind] && specs[p.kind].animated ? '<td>' + esc(ps.motion) + '</td>' : '') + '</tr>';
       });
-      html += '</tbody></table>';
+      html += '</tbody></table></div>';
     }
-    html += '<h3>AI に企画を手直しさせる</h3><div class="activate-row"><input type="text" id="pl-instruction" placeholder="例）仕事で使える返事を増やして / もっと短いセリフに / 2 人の掛け合いを増やして"><button type="button" class="ghost" id="pl-replan">手直しする</button></div>';
+    html += '<h3>言葉で直してもらう</h3><div class="activate-row"><input type="text" id="pl-instruction" placeholder="例）仕事で使える返事を増やして / もっと短いセリフに"><button type="button" class="primary" id="pl-replan">' + ic('spark') + '手直しする</button></div>';
     html += '</section>';
 
     $('detail').innerHTML = html;
@@ -357,7 +392,7 @@
     });
     on('pl-replan', function () {
       var ins = ($('pl-instruction').value || '').trim();
-      if (!ins) { alert('手直しの指示を入れてください。'); return; }
+      if (!ins) { alert('どう直すかを書いてください。'); return; }
       postJSON('/api/sets/' + encodeURIComponent(id) + '/replan', { instruction: ins }).then(function (d) { if (d.error) alert(d.error); else { pollJobs(); openSet(id, true); } });
     });
   }
