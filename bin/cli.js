@@ -193,7 +193,8 @@ function serveFile(res, filePath, extraHeaders) {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not Found'); }
     const ext = path.extname(filePath).toLowerCase();
     const h = Object.assign({ 'Content-Type': MIME[ext] || 'application/octet-stream' }, extraHeaders || {});
-    if (ext === '.zip') h['Content-Disposition'] = `attachment; filename="${path.basename(filePath)}"`;
+    // ファイル名に日本語が入るので、決まった書き方（filename*）で渡す（そのまま入れるとサーバーが止まる）
+    if (ext === '.zip') h['Content-Disposition'] = `attachment; filename="line-stamp.zip"; filename*=UTF-8''${encodeURIComponent(path.basename(filePath))}`;
     res.writeHead(200, h);
     res.end(data);
   });
