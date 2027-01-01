@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  LINEスタンプメーカー 起動スクリプト（アシュラ奥義 共通・自動生成）
+#  スタンプメーカー 起動スクリプト（アシュラ奥義 共通・自動生成）
 #  「起動して」= このファイルを実行するだけ。判断は一切しない。
 #  依存導入 → （必要なら）ビルド → サーバー起動 → ブラウザ表示 まで全部やる。
 #  実行: bash ashura-start.sh     停止: bash ashura-start.sh stop
@@ -8,7 +8,7 @@
 set -u
 cd "$(dirname "$0")" || exit 1
 
-TOOL_NAME="LINEスタンプメーカー"
+TOOL_NAME="スタンプメーカー"
 KIND="node"                 # next-cli / next-start / node
 START_CMD='node bin/cli.js'           # __PORT__ を含む場合は空きポートを埋める
 PORT_HINT=4594

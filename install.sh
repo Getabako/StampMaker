@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 — ワンライン導入＆起動（macOS）
+# スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜 — ワンライン導入＆起動（macOS）
 #
 # 導入コマンドはアシュラのサイト（https://service.if-juku.net/Ashura/arts）で配布しています。
 #
@@ -48,7 +48,7 @@ __ash_on_error() {
 }
 trap __ash_on_error ERR
 
-cyan "▶ LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 セットアップを開始します"
+cyan "▶ スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜 セットアップを開始します"
 
 if [[ "$(uname)" != "Darwin" ]]; then
   red "✗ install.sh は macOS 向けです。"
@@ -91,21 +91,21 @@ green ""
 green "✓ 起動します。ブラウザが自動で開きます。終了は Ctrl+C。"
 green ""
 # スラッシュコマンドを設置（/stampmaker で起動できるように）
-curl -fsSL https://service.if-juku.net/Ashura/install-command.sh | bash -s -- stampmaker "LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜" "$INSTALL_DIR" "node bin/cli.js" 2>/dev/null || true
+curl -fsSL https://service.if-juku.net/Ashura/install-command.sh | bash -s -- stampmaker "スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜" "$INSTALL_DIR" "node bin/cli.js" 2>/dev/null || true
 trap - ERR
 
 # ダブルクリック起動ファイルを設置（次回からはこのファイルを開くだけで起動できる）
-LAUNCHER="$INSTALL_DIR/LINEスタンプメーカーを起動.command"
+LAUNCHER="$INSTALL_DIR/スタンプメーカーを起動.command"
 cat > "$LAUNCHER" <<'ASHEOS'
 #!/bin/bash
-# ダブルクリックで LINEスタンプメーカー を起動します（終了はこのウインドウで Ctrl+C）
+# ダブルクリックで スタンプメーカー を起動します（終了はこのウインドウで Ctrl+C）
 cd "$(dirname "$0")"
 [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
 [[ -x /usr/local/bin/brew ]] && eval "$(/usr/local/bin/brew shellenv)"
 exec bash ashura-start.sh
 ASHEOS
 chmod +x "$LAUNCHER"
-green "✓ 次回からはインストール先フォルダの「LINEスタンプメーカーを起動.command」をダブルクリックするだけで起動できます" 2>/dev/null || echo "✓ 次回からは「LINEスタンプメーカーを起動.command」をダブルクリックするだけで起動できます"
+green "✓ 次回からはインストール先フォルダの「スタンプメーカーを起動.command」をダブルクリックするだけで起動できます" 2>/dev/null || echo "✓ 次回からは「スタンプメーカーを起動.command」をダブルクリックするだけで起動できます"
 
 # --- ASHURA_VERSION_BLOCK: 入れた版を記録する ------------------------------------------
 # 起動時に「お使いの版 / 最新の版」を出すための控え。失敗しても導入は成功しているので止めない。

@@ -1,5 +1,5 @@
 ﻿# ============================================================
-#  LINEスタンプメーカー 起動スクリプト（アシュラ奥義 共通・自動生成・Windows）
+#  スタンプメーカー 起動スクリプト（アシュラ奥義 共通・自動生成・Windows）
 #  「起動して」= このファイルを実行するだけ。判断は一切しない。
 #  実行: powershell -NoProfile -ExecutionPolicy Bypass -File ashura-start.ps1
 #  停止: 同コマンドに stop を付ける
@@ -9,7 +9,7 @@ $ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$ToolName  = "LINEスタンプメーカー"
+$ToolName  = "スタンプメーカー"
 $Kind      = "node"
 $StartCmd  = 'node bin/cli.js'
 $PortHint  = 4594

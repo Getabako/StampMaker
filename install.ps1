@@ -1,4 +1,4 @@
-﻿# LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 — ワンライン導入＆起動（Windows / PowerShell）
+﻿# スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜 — ワンライン導入＆起動（Windows / PowerShell）
 #
 # 導入コマンドはアシュラのサイト（https://service.if-juku.net/Ashura/arts）で配布しています。
 #
@@ -28,7 +28,7 @@ function Cyan($m)  { Write-Host $m -ForegroundColor Cyan }
 function Green($m) { Write-Host $m -ForegroundColor Green }
 function Red($m)   { Write-Host $m -ForegroundColor Red }
 
-Cyan "▶ LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 セットアップを開始します"
+Cyan "▶ スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜 セットアップを開始します"
 
 # 道具の確認（Node）
 $missing = @()
@@ -62,11 +62,11 @@ try {
   New-Item -ItemType Directory -Force -Path $cmdDir | Out-Null
   $body = @"
 ---
-description: LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 を起動してブラウザで開く
+description: スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜 を起動してブラウザで開く
 allowed-tools: Bash
 ---
 
-LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜（ローカルの Web ツール）を起動する。
+スタンプメーカー 〜LINE と Messenger のスタンプを企画から書き出しまで〜（ローカルの Web ツール）を起動する。
 
 手順:
 1. ツールのルートは ``$InstallDir``。
@@ -82,10 +82,10 @@ Green "✓ 起動します。ブラウザが自動で開きます。終了は Ct
 Green ""
 
 # ダブルクリック起動ファイルを設置（次回からはこのファイルを開くだけで起動できる）
-$LauncherPath = Join-Path $InstallDir "LINEスタンプメーカーを起動.bat"
+$LauncherPath = Join-Path $InstallDir "スタンプメーカーを起動.bat"
 $LauncherBody = "@echo off`r`ncd /d `"%~dp0`"`r`npowershell -NoProfile -ExecutionPolicy Bypass -File ashura-start.ps1`r`npause"
 Set-Content -Path $LauncherPath -Value $LauncherBody
-Write-Host "✓ 次回からはインストール先フォルダの「LINEスタンプメーカーを起動.bat」をダブルクリックするだけで起動できます" -ForegroundColor Green
+Write-Host "✓ 次回からはインストール先フォルダの「スタンプメーカーを起動.bat」をダブルクリックするだけで起動できます" -ForegroundColor Green
 
 # --- ASHURA_VERSION_BLOCK: 入れた版を記録する ------------------------------------------
 try {
