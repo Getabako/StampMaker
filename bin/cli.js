@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /*
- * LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜 — ローカル起動サーバ / コマンドライン制作
+ * スタンプメーカー 〜LINE と Messenger のスタンプを、企画から書き出しまで〜 — ローカル起動サーバ / コマンドライン制作
+ * （LINEスタンプメーカーに Messengerスタンプメーカーを統合。出し先は種類 kind で決まる: messenger なら Messenger 用、ほかは LINE 用）
  * 依存パッケージなし（Node 標準のみ）。静的ファイルを配信し、空きポートで起動してブラウザを自動で開く。
  * 生成はすべて codex CLI（サブスク）。有料 API は使わない。データはすべて ~/StampMaker-data/ に保存（外部送信なし）。
+ * 統合前の Messenger 用の保存先（~/MessengerStamp-data/）にあるセットとキャラクターも、そのまま一覧に出て続きができる。
  *
  *   node bin/cli.js                              … サーバー起動（UI モード）
  *   node bin/cli.js run <brief.json>             … 画面なしで 1 セット作り切る（企画→画像→ZIP）
@@ -11,6 +13,8 @@
  *   node bin/cli.js recompose <setId>            … アニメを描いたコマから組み直す（文字の動きの調整後など・codex 不要）
  *   node bin/cli.js regen <setId> <no> [指示]    … 作り直す（<no> は 3 や 1,2,5 のように複数可）
  *   node bin/cli.js export <setId>               … ZIP を作り直す
+ *   node bin/cli.js export <setId> messenger     … LINE 用に作ったセットを Messenger 用にも書き出す（描き直さない）
+ *   node bin/cli.js export <setId> line          … Messenger 用に作ったセットを LINE 用にも書き出す（描き直さない）
  *   node bin/cli.js merge "<タイトル>" <setId> <setId> ...  … 同じ種類のセットを 1 つにまとめる（静止画 40 / アニメ 24 まで）
  *   node bin/cli.js characters                   … 登録済みキャラクター一覧
  */
@@ -24,7 +28,7 @@ const { resolveLicense, activateByEmail, LOCK_MESSAGE, JOIN_URL } = require('../
 const configMod = require('../lib/stamp/config.js');
 const store = require('../lib/stamp/store.js');
 const pipeline = require('../lib/stamp/pipeline.js');
-const { SPECS, TEXT_LIMITS } = require('../lib/stamp/specs.js');
+const { SPECS, TEXT_LIMITS, destOf } = require('../lib/stamp/specs.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const START_PORT = parseInt(process.env.PORT || '4594', 10);
@@ -59,8 +63,16 @@ function openPath(p) {
 }
 function specsForClient() {
   const out = {};
-  for (const [k, s] of Object.entries(SPECS)) out[k] = { label: s.label, short: s.short, counts: s.counts, animated: s.animated, hint: s.hint, size: s.sticker };
+  for (const [k, s] of Object.entries(SPECS)) out[k] = { dest: s.dest, label: s.label, short: s.short, counts: s.counts, animated: s.animated, hint: s.hint, size: s.sticker };
   return out;
+}
+
+// 画面に出すエラーは日本語の案内だけ（英語の文や、自分の名前が入った場所は出さない）
+function friendlyError(e) {
+  const m = String((e && e.message) || '');
+  if (/[ぁ-んァ-ヶ一-龠]/.test(m) && !m.includes(require('os').homedir())) return m;
+  console.error('[stampmaker] ' + m);
+  return 'うまくいきませんでした。少し待ってから、もう一度やり直してください。';
 }
 
 // --- API ---
@@ -82,7 +94,7 @@ async function handleConfigGet(req, res) {
 async function handleConfigPost(req, res) {
   const body = await readJSONBody(req);
   try { const cfg = configMod.saveConfig(body); sendJSON(res, { ok: true, config: Object.assign({}, cfg, { dataDir: tilde(cfg.dataDir) }), env: await pipeline.environment() }); }
-  catch (e) { sendJSON(res, { error: e.message }, 400); }
+  catch (e) { sendJSON(res, { error: friendlyError(e) }, 400); }
 }
 function publicChar(c) { return { id: c.id, name: c.name, description: c.description, speech: c.speech, bundled: !!c.bundled, image: `/characters/${encodeURIComponent(c.id)}/reference.png` }; }
 function handleCharacters(req, res) {
@@ -122,7 +134,9 @@ function serveCharacterImage(req, res, id) {
 }
 
 function parseCreate(body) {
-  const kind = String(body.kind || 'static');
+  let kind = String(body.kind || 'static');
+  // 出し先を target（または dest）で書いてもよい: { "kind": "static", "target": "messenger" } は Messenger 用
+  if (String(body.target || body.dest || '') === 'messenger' && kind === 'static') kind = 'messenger';
   const count = parseInt(body.count, 10);
   const characterIds = Array.isArray(body.characterIds) ? body.characterIds.map(String) : String(body.characterId || '').split(',').map((s) => s.trim()).filter(Boolean);
   const brief = Object.assign({}, body.brief || {});
@@ -137,11 +151,11 @@ async function handleCreate(req, res) {
     const { kind, count, characterIds, brief } = parseCreate(body);
     const { project, job } = pipeline.submit(cfg, lic, kind, count, characterIds, brief, { auto: body.auto !== false });
     sendJSON(res, { ok: true, projectId: project.id, jobId: job.id });
-  } catch (e) { sendJSON(res, { error: e.message }, 400); }
+  } catch (e) { sendJSON(res, { error: friendlyError(e) }, 400); }
 }
 function handleSets(req, res) {
   const cfg = configMod.loadConfig();
-  sendJSON(res, { sets: store.listProjects(cfg.dataDir), dataDir: cfg.dataDir });
+  sendJSON(res, { sets: store.listProjects(cfg.dataDir), dataDir: tilde(cfg.dataDir) });
 }
 function getSet(res, id) {
   const cfg = configMod.loadConfig();
@@ -152,7 +166,7 @@ function getSet(res, id) {
 function handleSetGet(req, res, id) {
   const g = getSet(res, id); if (!g) return;
   const { cfg, p } = g;
-  const out = Object.assign({}, p, { dir: p.dir });
+  const out = Object.assign({}, p, { dir: tilde(p.dir), dest: destOf(p.kind), otherDest: pipeline.otherDest(p) });
   sendJSON(res, out);
 }
 async function handleSetAction(req, res, id, action, no) {
@@ -166,9 +180,11 @@ async function handleSetAction(req, res, id, action, no) {
     if (action === 'generate') { const job = pipeline.generate(cfg, lic, p); return sendJSON(res, { ok: true, jobId: job.id }); }
     if (action === 'regen') { const job = pipeline.regenerate(cfg, p, parseInt(no, 10), String(body.instruction || '').trim(), body.patch || null); return sendJSON(res, { ok: true, jobId: job.id }); }
     if (action === 'export') { pipeline.exportSet(cfg, p); return sendJSON(res, { ok: true, outputs: p.outputs }); }
+    // もう一方の出し先用にも書き出す（LINE 用のセット → Messenger 用、Messenger 用のセット → LINE 用）
+    if (action === 'export-also') { pipeline.exportAlso(cfg, p); return sendJSON(res, { ok: true, outputs: p.outputs }); }
     if (action === 'open') { openPath(body.what === 'zip' && p.outputs && p.outputs.zip ? path.join(p.dir, 'export') : p.dir); return sendJSON(res, { ok: true }); }
     sendJSON(res, { error: 'unknown action' }, 404);
-  } catch (e) { sendJSON(res, { error: e.message }, 400); }
+  } catch (e) { sendJSON(res, { error: friendlyError(e) }, 400); }
 }
 function handleDelete(req, res, id) {
   const cfg = configMod.loadConfig();
@@ -180,7 +196,11 @@ function serveProjectFile(req, res, id, rel) {
   if (!dir) { res.writeHead(404); return res.end('Not Found'); }
   const fp = path.normalize(path.join(dir, rel));
   if (!fp.startsWith(dir)) { res.writeHead(403); return res.end('Forbidden'); }
-  serveFile(res, fp, { 'Cache-Control': 'no-store' });
+  // 保存するときの名前（英数字だけの予備の名前）。Messenger 用の ZIP かどうかで分ける
+  const p = store.getProject(cfg.dataDir, id);
+  const top = rel.split('/')[0];
+  const messenger = top === 'export-messenger' || (top === 'export' && p && destOf(p.kind) === 'messenger');
+  serveFile(res, fp, { 'Cache-Control': 'no-store' }, messenger ? 'messenger-stamp.zip' : 'line-stamp.zip');
 }
 
 const MIME = {
@@ -188,13 +208,13 @@ const MIME = {
   '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.zip': 'application/zip',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
 };
-function serveFile(res, filePath, extraHeaders) {
+function serveFile(res, filePath, extraHeaders, zipName) {
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not Found'); }
     const ext = path.extname(filePath).toLowerCase();
     const h = Object.assign({ 'Content-Type': MIME[ext] || 'application/octet-stream' }, extraHeaders || {});
     // ファイル名に日本語が入るので、決まった書き方（filename*）で渡す（そのまま入れるとサーバーが止まる）
-    if (ext === '.zip') h['Content-Disposition'] = `attachment; filename="line-stamp.zip"; filename*=UTF-8''${encodeURIComponent(path.basename(filePath))}`;
+    if (ext === '.zip') h['Content-Disposition'] = `attachment; filename="${zipName || 'line-stamp.zip'}"; filename*=UTF-8''${encodeURIComponent(path.basename(filePath))}`;
     res.writeHead(200, h);
     res.end(data);
   });
@@ -254,7 +274,7 @@ function listen(port, triesLeft) {
   server.listen(port, '127.0.0.1', () => {
     const url = `http://localhost:${port}`;
     console.log('');
-    console.log('  LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜');
+    console.log('  スタンプメーカー 〜LINE と Messenger のスタンプを、企画から書き出しまで〜');
     console.log('  ' + url);
     console.log('  データ保存先: ' + configMod.loadConfig().dataDir);
     console.log('  終了するには Ctrl+C を押してください。');
@@ -280,6 +300,12 @@ function printOutputs(cfg, id) {
   if (p.outputs && p.outputs.zip) {
     console.log(`  ZIP: ${path.join(p.dir, p.outputs.zip)}`);
     if (p.outputs.problems && p.outputs.problems.length) console.log('  要確認: ' + p.outputs.problems.join(' / '));
+    if (p.outputs.guide) console.log(`  使い方ページ: ${path.join(p.dir, p.outputs.guide)}`);
+    const also = p.outputs.also;
+    if (also && also.zip) {
+      console.log(`  ${also.dest === 'messenger' ? 'Messenger' : 'LINE'} 用の ZIP: ${path.join(p.dir, also.zip)}`);
+      if (also.problems && also.problems.length) console.log('  要確認: ' + also.problems.join(' / '));
+    }
   }
   const bad = (p.stickers || []).filter((s) => s.status !== 'done');
   if (bad.length) console.log('  未完成: ' + bad.map((s) => String(s.no).padStart(2, '0') + (s.issue ? '(' + s.issue + ')' : '')).join(', '));
@@ -316,11 +342,14 @@ async function cliRegen(id, no, instruction) {
   await pipeline.waitIdle(); clearInterval(t);
   printOutputs(cfg, id);
 }
-function cliExport(id) {
+function cliExport(id, dest) {
   const cfg = configMod.loadConfig();
   const p = store.getProject(cfg.dataDir, id);
   if (!p) { console.error('セットが見つかりません: ' + id); process.exit(1); }
-  pipeline.exportSet(cfg, p);
+  if (dest && dest !== 'line' && dest !== 'messenger') throw new Error('出し先は line か messenger です');
+  // 出し先を書いたとき: セットの出し先と違えば「もう一方の出し先用にも書き出す」
+  if (dest && dest !== destOf(p.kind)) pipeline.exportAlso(cfg, p);
+  else pipeline.exportSet(cfg, p);
   printOutputs(cfg, id);
 }
 
@@ -336,7 +365,7 @@ else if (cmd === 'plan' && arg) cliCreate(arg, false).then(finish, fail);
 else if (cmd === 'generate' && arg) cliGenerate(arg).then(finish, fail);
 else if (cmd === 'regen' && arg && arg2) cliRegen(arg, arg2, rest.join(' ')).then(finish, fail);
 else if (cmd === 'recompose' && arg) { try { const cfg = configMod.loadConfig(); const p = store.getProject(cfg.dataDir, arg); if (!p) throw new Error('セットが見つかりません: ' + arg); pipeline.recompose(cfg, p); printOutputs(cfg, arg); } catch (e) { fail(e); } }
-else if (cmd === 'export' && arg) { try { cliExport(arg); } catch (e) { fail(e); } }
+else if (cmd === 'export' && arg) { try { cliExport(arg, arg2); } catch (e) { fail(e); } }
 else if (cmd === 'merge' && arg && arg2) { try { const cfg = configMod.loadConfig(); const p = pipeline.mergeSets(cfg, [arg2, ...rest], arg); printOutputs(cfg, p.id); } catch (e) { fail(e); } }
 else if (cmd === 'characters') { for (const c of store.listCharacters(configMod.loadConfig().dataDir)) console.log(`${c.id}\t${c.name}\t${c.referencePath}`); }
 else listen(START_PORT, 20);

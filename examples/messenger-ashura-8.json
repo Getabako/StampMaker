@@ -1,0 +1,11 @@
+{
+  "kind": "messenger",
+  "count": 8,
+  "characterIds": ["ashura"],
+  "brief": {
+    "theme": "毎日使える返事とあいさつ",
+    "audience": "Messenger で仕事仲間や友人とやり取りする人",
+    "tone": "元気・頼もしい・かわいい",
+    "textMode": "with"
+  }
+}

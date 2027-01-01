@@ -1,4 +1,4 @@
-/* LINEスタンプメーカー — 明るいクリーム地に LINE らしい緑のアクセント（日本語が読みやすい大きめ・ゆったり設定） */
+/* スタンプメーカー（LINE 用と Messenger 用）— 明るいクリーム地に緑のアクセント。Messenger の札だけ青（日本語が読みやすい大きめ・ゆったり設定） */
 :root {
   --ink: #2a2d2a;
   --paper: #f6f7f2;
@@ -14,6 +14,9 @@
   --muted: #6b706a;
   --edge: #cfd5cb;        /* 押せるものの下のふち */
   --green-edge: #1c6234;
+  --blue: #0a6fe8;
+  --blue-deep: #0058c9;
+  --blue-pale: #e2efff;
 }
 
 html { font-size: 17px; }
@@ -129,7 +132,7 @@ button.small { font-size: 0.95rem; padding: 0.35rem 0.9rem; min-height: 44px; }
 .char-card .del-char { margin-top: 0.5rem; }
 
 /* 種類選択 */
-.kind-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.7rem; margin-bottom: 1.2rem; }
+.kind-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.7rem; margin-bottom: 1rem; }
 .kind { border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); padding: 0.8rem 0.4rem 0.7rem; text-align: center; cursor: pointer; box-shadow: 0 4px 0 var(--edge); display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
 .kind:hover { border-color: var(--green); }
 .kind:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
@@ -207,6 +210,116 @@ button.small { font-size: 0.95rem; padding: 0.35rem 0.9rem; min-height: 44px; }
 .spec-list li { margin-bottom: 0.3rem; }
 .site-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem; }
 
+/* 1 文字だけ次の行に落ちないように、折り返しをならす */
+.card h2, .subtitle, .way b, .also-text b { text-wrap: balance; }
+p, li, small, .ok-box, .problems, .meta-line, .set .sm { text-wrap: pretty; }
+
+/* いまどの段階か（押せない表示: 影なし・角ばった面） */
+.stages { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stages li { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.65rem 0.3rem; color: var(--muted); font-size: 0.95rem; white-space: nowrap; border-left: 1px solid var(--line); border-bottom: 4px solid transparent; }
+.stages li:first-child { border-left: 0; }
+.stages .sn { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 4px; background: var(--paper); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; letter-spacing: 0; }
+.stages li.now { color: var(--green-deep); font-weight: 700; background: var(--green-pale); border-bottom-color: var(--green); }
+.stages li.now .sn { background: var(--green-deep); color: #fff; }
+.stages li.past .sn { background: #c5e4cf; color: var(--green-deep); }
+
+/* どこで使う（出し先を選ぶ絵つきの札） */
+.dest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.dest { position: relative; font-family: inherit; color: var(--ink); line-height: 1.7; border: 2px solid var(--line); border-radius: 16px; background: #fff; padding: 0.9rem 0.9rem 1rem; cursor: pointer; text-align: center; box-shadow: 0 5px 0 var(--edge); display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.dest:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); }
+.dest.line:hover, .dest.line.on { border-color: var(--green); }
+.dest.line.on { background: var(--green-pale); box-shadow: 0 5px 0 #a9d6b7; }
+.dest.messenger:hover, .dest.messenger.on { border-color: var(--blue); }
+.dest.messenger.on { background: var(--blue-pale); box-shadow: 0 5px 0 #a9c8f3; }
+.dest .pick-mark { top: 0.6rem; right: 0.6rem; }
+.dest.on .pick-mark { display: inline-flex; }
+.dest.messenger .pick-mark { background: var(--blue); }
+.dest-art { position: relative; display: block; width: 100%; max-width: 300px; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; }
+.dest.line .dest-art { background: linear-gradient(160deg, #d9f0df, #b9e2c6); }
+.dest.messenger .dest-art { background: linear-gradient(160deg, #dcebff, #d9d3ff); }
+.dest-art img { position: absolute; right: 6%; bottom: 4%; height: 84%; width: auto; filter: drop-shadow(0 3px 0 rgba(255, 255, 255, 0.9)); }
+.dest-art .brand { position: absolute; left: 7%; top: 10%; width: 22%; height: auto; }
+.dest-art .talk { position: absolute; left: 7%; bottom: 12%; display: flex; flex-direction: column; gap: 0.35rem; width: 38%; }
+.dest-art .talk i { display: block; height: 0.8rem; border-radius: 0.5rem; background: #fff; }
+.dest-art .talk i.s { width: 62%; }
+.dest-name { font-weight: 700; font-size: 1.3rem; letter-spacing: 0.06em; margin-top: 0.4rem; }
+.dest-sub { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
+.dest.line .dest-sub .ic { color: var(--green-deep); }
+.dest.messenger .dest-sub .ic { color: var(--blue-deep); }
+/* 出し先の印（押せない: 角ばった平らな面） */
+.dtag { display: inline-block; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; padding: 0 0.45rem; border-radius: 4px; margin-right: 0.5rem; vertical-align: 0.05em; white-space: nowrap; }
+.dtag.line { background: var(--green-pale); color: var(--green-deep); }
+.dtag.messenger { background: var(--blue-pale); color: var(--blue-deep); }
+h2 .dtag { font-size: 0.85rem; margin: 0; }
+.meta-line { font-size: 0.95rem; color: var(--muted); }
+
+/* 個数（押して選ぶ） */
+.count-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.7rem; }
+.count { font-family: inherit; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); padding: 0.55rem 0.2rem 0.5rem; min-height: 64px; text-align: center; cursor: pointer; box-shadow: 0 4px 0 var(--edge); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.5; }
+.count:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+.count.active { border-color: var(--green); background: var(--green-pale); box-shadow: 0 4px 0 #a9d6b7; color: var(--green-deep); }
+.count b { font-size: 1.35rem; letter-spacing: 0; white-space: nowrap; }
+.count b small { font-size: 0.85rem; font-weight: 600; margin-left: 0.1em; }
+.count span { font-size: 0.8rem; color: var(--muted); white-space: nowrap; min-height: 1.2em; }
+.count.active span { color: var(--green-deep); }
+
+/* 使う場面の早押し */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.chip { font-family: inherit; font-size: 0.95rem; min-height: 44px; padding: 0.3rem 0.9rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--green-deep); cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 var(--edge); }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+
+/* こまかく決める（たたんである） */
+details.more { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+details.more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.3rem 0.9rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--green-deep); box-shadow: 0 3px 0 var(--edge); white-space: nowrap; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary .ic { transform: rotate(180deg); }
+details.more > .form-grid, details.more > .table-wrap, details.more > .plan-tools, details.more > .plan-about { margin-top: 1rem; }
+.plan-about p { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.plan-about b { color: var(--green-deep); }
+
+/* 絵を入れる */
+.char-card.add { border-style: dashed; border-color: var(--green); color: var(--green-deep); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-height: 9rem; }
+.char-card.add .ic { width: 2.6rem; height: 2.6rem; }
+.char-card.add .cn { margin-top: 0; }
+.add-panel { margin-top: 1rem; border: 2px solid var(--green); border-radius: 12px; background: var(--green-pale); padding: 1rem 1.1rem; }
+.add-panel .form-grid { margin-top: 0.9rem; }
+
+button.primary.big, .abtn.primary.big { font-size: 1.15rem; padding: 0.85rem 2rem; min-height: 56px; }
+.job .jd { display: inline-block; white-space: nowrap; margin-left: 0.6em; } /* 「8 個」などが 1 文字だけ次の行に落ちないように、ひとかたまりで折り返す */
+
+/* できあがり */
+.sheet { display: block; width: 100%; max-width: 640px; margin: 0 auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.done-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; margin: 1.1rem 0 0.2rem; }
+.preview-row { justify-content: center; }
+.zip-items { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.zip-items li { text-align: center; font-size: 0.88rem; line-height: 1.5; color: var(--ink); background: var(--paper); border-radius: 6px; padding: 0.7rem 0.2rem; }
+.zip-items .ic { display: block; width: 1.9rem; height: 1.9rem; margin: 0 auto 0.25rem; color: var(--blue-deep); stroke-width: 1.7; }
+.zip-items small { display: block; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.6rem; }
+.way { display: flex; align-items: center; gap: 0.7rem; background: var(--paper); border-radius: 6px; padding: 0.7rem 0.8rem; line-height: 1.6; }
+.way .wt { flex: none; width: 1.9rem; height: 1.9rem; border-radius: 4px; background: var(--blue-deep); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0; }
+.way.b .wt { background: #6a45d6; }
+.way b { display: block; font-size: 0.98rem; }
+.way small { display: block; color: var(--muted); font-size: 0.82rem; }
+/* もう一方の出し先にも出す */
+.also-card { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.also-art { flex: none; width: 3.4rem; height: 3.4rem; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+.also-art .ic { width: 1.9rem; height: 1.9rem; }
+.also-art.messenger { background: var(--blue-pale); color: var(--blue-deep); }
+.also-art.line { background: var(--green-pale); color: var(--green-deep); }
+.also-text { flex: 1 1 200px; min-width: 0; line-height: 1.6; }
+.also-text b { display: block; font-size: 1.1rem; }
+.also-text small { display: block; color: var(--muted); font-size: 0.9rem; }
+.flat-note { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); font-size: 0.95rem; padding-top: 0.9rem; padding-bottom: 0.9rem; }
+.sticker.sq img, .sticker.sq .empty { aspect-ratio: 1; }
+
+.plan-tools { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.plan-tools input { flex: 1 1 220px; min-width: 0; }
+
+/* 下に出す短いお知らせ */
+.toast { width: max-content; position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 2rem); background: #2a2d2a; color: #fff; border-radius: 8px; padding: 0.7rem 1.2rem; font-size: 0.98rem; line-height: 1.7; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.toast.warn { background: var(--red); }
+
 @media (max-width: 720px) {
   html { font-size: 16px; }
   .site-header { padding: 1.4rem 1rem 1.1rem; }
@@ -214,10 +327,28 @@ button.small { font-size: 0.95rem; padding: 0.35rem 0.9rem; min-height: 44px; }
   .tabs { gap: 0.4rem; padding: 0.6rem 0.5rem 0.75rem; }
   .tab { padding: 0.45rem 0.6rem; font-size: 0.9rem; letter-spacing: 0.02em; gap: 0.3rem; flex: 1 1 calc(50% - 0.4rem); justify-content: center; }
   .card { padding: 1.1rem 1rem; }
-  .kind-grid { grid-template-columns: repeat(2, 1fr); }
   .char-grid { grid-template-columns: repeat(2, 1fr); }
   .sticker-grid { grid-template-columns: repeat(2, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
   .set-list .set { grid-template-columns: 56px 1fr; }
   .set-list .set .sa { grid-column: 1 / -1; }
+  .stages li { font-size: 0.82rem; gap: 0.25rem; padding: 0.55rem 0.1rem; letter-spacing: 0; }
+  .stages li .ic { display: none; }
+  .stages .sn { width: 1.4rem; height: 1.4rem; }
+  .dest-grid { gap: 0.6rem; }
+  .dest { padding: 0.6rem 0.5rem 0.8rem; }
+  .dest-name { font-size: 1.1rem; letter-spacing: 0.02em; }
+  .dest-sub { font-size: 0.8rem; letter-spacing: 0; }
+  .kind-grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .kind .kn { font-size: 0.9rem; letter-spacing: 0; }
+  .count-grid { gap: 0.35rem; }
+  .count b { font-size: 1.15rem; }
+  .count span { font-size: 0.72rem; letter-spacing: 0; }
+  .char-card.add { min-height: 0; }
+  .zip-items { grid-template-columns: repeat(2, 1fr); }
+  .ways { grid-template-columns: 1fr; }
+  .plan-tools input { flex-basis: 100%; }
+  button.primary.big { width: 100%; }
+  .done-actions .abtn { flex: 1 1 100%; }
+  .also-card .primary { width: 100%; }
 }

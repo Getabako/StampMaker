@@ -1,0 +1,11 @@
+{
+  "kind": "messenger",
+  "count": 16,
+  "characterIds": ["ashura", "mobuta"],
+  "brief": {
+    "theme": "仕事の連絡で使える返事（了解・確認します・ありがとう・おつかれさま）",
+    "audience": "Messenger で取引先や仕事仲間とやり取りする人",
+    "tone": "ていねい・明るい",
+    "textMode": "with"
+  }
+}

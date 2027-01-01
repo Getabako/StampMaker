@@ -1,11 +1,17 @@
-# LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜
+# スタンプメーカー 〜LINE と Messenger のスタンプを、企画から書き出しまで〜
 
-キャラクター画像 1 枚から、**売れやすい構成のスタンプセット**を企画し、1 個ずつ描き、LINE Creators Market の仕様に合わせて検査して **そのままアップロードできる ZIP** まで作るローカルツールです。
+キャラクター画像 1 枚から、**使いやすい構成のスタンプセット**を企画し、1 個ずつ描き、出し先に合わせた形で書き出すローカルツールです（LINEスタンプメーカーに、Messengerスタンプメーカーを統合しました）。
 
-- 種類: スタンプ（静止画）/ BIG / メッセージ / アニメーション（APNG）/ LINE 絵文字
+| 出し先 | できるもの |
+|---|---|
+| **LINE** | LINE Creators Market に**そのままアップロードできる ZIP**（仕様を自動で検査）。種類: スタンプ（静止画）/ BIG / メッセージ / アニメーション（APNG）/ LINE 絵文字 |
+| **Messenger** | トークで**すぐ使える画像の束**（透過 512px・白背景 1024px・一覧・使い方ページ）の ZIP |
+
+- 1 回作ったセットを、もう一方の出し先用にも書き出せます（描き直しません）
 - 生成は codex CLI（ChatGPT サブスク）だけ。有料 API・API キーは不要
 - 依存パッケージなし（Node 標準のみ）。透過・リサイズ・APNG・ZIP も自前
 - データはすべて `~/StampMaker-data/` に保存。外部送信なし
+- 以前の Messengerスタンプメーカーで作ったもの（`~/MessengerStamp-data/`）は、そのまま「作ったもの」に出て続きができます
 
 ## 使い方
 
@@ -13,27 +19,45 @@
 node bin/cli.js            # 画面を開く（http://localhost:4594）
 ```
 
-1. **キャラクター**を選ぶ（同梱: アシュラくん・モブ太。自分のキャラは「キャラクター」で「画像を選ぶ」から PNG を 1 枚選び、見た目の説明を書いて登録）。**最大 20 人**まで選べ、3 人以上は全員がまんべんなく出る「オールスター」セットになる（1 個に出るのは 1 人か 2 人の掛け合い）
-2. **種類と個数**（静止画 32〜40、アニメ 16 がおすすめ）と**テーマ**を入れて「企画を作る」
-3. できた**セリフ一覧**を確認・編集（表で直す / AI に手直しさせる）→「描き始める」
-4. 完成したら 1 個ずつクリックして**作り直し**（セリフ・表情・ポーズ・指示）。メイン画像・タブ画像も指定できる
-5. **ZIP をダウンロード**して LINE Creators Market にアップロード。`export/README.md` に説明文・セリフ一覧・申請メモ
-6. 登録画面は `export/line-autofill.html` の一括入力ボタンで、タイトル・説明文（日本語と英語）・コピーライト・作品 URL・補足事項・AI 使用の申告までまとめて入る
+1. **どこで使う？**: 「LINE」か「Messenger」の札を押す
+2. **キャラクター**: 「絵を入れる」を押して PNG を 1 枚選び、名前を付けて登録（見本: アシュラくん・モブ太）。**最大 20 人**まで選べ、3 人以上は全員がまんべんなく出る「オールスター」セットになる（1 個に出るのは 1 人か 2 人の掛け合い）
+3. **種類と個数**: LINE は種類（スタンプ / BIG / メッセージ / 動くスタンプ / 絵文字）と個数、Messenger は個数（8〜40）を押す
+4. **どんなスタンプ？**: 使う場面を入れて「セリフを考える」（または「スタンプを作る」）。ほかの項目は「こまかく決める」の中
+5. できた**セリフの一覧**を確かめて（表で直す / 言葉で直す）「描き始める」。進み具合が棒で出る（1 個 1〜2 分、動くスタンプは 1 個 3〜5 分）
+6. できあがったら「ZIP を保存」
+   - LINE: LINE Creators Market にアップロード。「申請の入力を楽に」で、タイトル・説明文（日本語と英語）・コピーライト・作品 URL・補足事項・AI 使用の申告までまとめて入れるページが開く（`export/line-autofill.html`）。説明文と申請メモは `export/README.md`
+   - Messenger: 「使い方を見る」で、Messenger での使い方のページが開く（`export/guide.html`）
+7. 「Messenger 用も作る」（または「LINE 用も作る」）で、同じ絵からもう一方の出し先用の ZIP もできる
+
+- 1 個だけ直したいときは、そのスタンプを押して「作り直す」。LINE 用は「メインにする」「タブにする」でメイン画像・タブ画像も選べる
+- お試し用に保存先を分けたいときは、環境変数 `STAMPMAKER_DATA_DIR` で指定できる
+
+## Messenger のスタンプについて
+
+Messenger には、LINE のようにスタンプのセットを登録・販売する場所がありません。Messenger 用に作るのは、自分と仲間がトークで使うスタンプです。使い方は 2 つ。
+
+| | やること | 使う画像 |
+|---|---|---|
+| A. スタンプ一覧に入れる | トークの顔マーク → スタンプ → えんぴつ（作成）→ 画像を選ぶ → 保存 | `photo/`（白背景 1024px） |
+| B. 画像のまま送る | トークに画像として送る（パソコンはドラッグ） | `sticker/`（透過 512px） |
 
 ## コマンドライン
 
 ```bash
-node bin/cli.js run examples/mobuta-daily-32.json   # 企画 → 画像 → ZIP まで一気に
-node bin/cli.js plan examples/pair-work-24.json     # 企画だけ
-node bin/cli.js generate <setId>                    # 企画済みを描く（未完成の分だけ）
-node bin/cli.js regen <setId> 03 "文字をもっと大きく"  # 1 個作り直す
-node bin/cli.js export <setId>                      # ZIP を作り直す
-node bin/cli.js recompose <setId>                   # アニメを描き直さずに動き（文字・キャラ）だけ組み直す
-node bin/cli.js merge "タイトル" <setId> <setId>      # 同じ種類のセットを 1 つにまとめる（静止画 40・アニメ 24 まで）
-node bin/cli.js characters                          # キャラクター一覧
+node bin/cli.js run examples/mobuta-daily-32.json        # LINE 用: 企画 → 画像 → ZIP まで一気に
+node bin/cli.js run examples/messenger-ashura-8.json     # Messenger 用（"kind": "messenger"）
+node bin/cli.js plan examples/pair-work-24.json          # 企画だけ
+node bin/cli.js generate <setId>                         # 企画済みを描く（未完成の分だけ）
+node bin/cli.js regen <setId> 03 "文字をもっと大きく"       # 1 個作り直す
+node bin/cli.js export <setId>                           # ZIP を作り直す
+node bin/cli.js export <setId> messenger                 # LINE 用のセットを Messenger 用にも書き出す
+node bin/cli.js export <setId> line                      # Messenger 用のセットを LINE 用にも書き出す
+node bin/cli.js recompose <setId>                        # アニメを描き直さずに動き（文字・キャラ）だけ組み直す
+node bin/cli.js merge "タイトル" <setId> <setId>           # 同じ種類のセットを 1 つにまとめる（静止画・Messenger 40、アニメ 24 まで）
+node bin/cli.js characters                               # キャラクター一覧
 ```
 
-## 売れる構成のために組み込んでいること
+## 使いやすいセットにするために組み込んでいること
 
 - 使用頻度が高い言葉（あいさつ・返事・状況・感情・リアクション）を優先し、テーマ色は 2〜3 割に抑える
 - セリフは 2〜7 文字、表情・ポーズは全部変える、審査 NG（宣伝・URL・他社キャラ等）を避ける
@@ -42,6 +66,7 @@ node bin/cli.js characters                          # キャラクター一覧
 - 文字は黒一色にせず、セリフに合う書体・グラデーション・太い白フチでカラフルに描く
 - アニメは大ジャンプ・飛び込みなど大きな動き。さらに文字を 1 文字ずつ跳ねさせ、キャラ全体もジャンプ・ズームで動かす（1 秒 20 コマ × 4 回）
 - LINE の仕様（サイズ・偶数・余白・1MB・コマ数・4 秒・文字数）はツール側で自動で合わせる
+- Messenger 用は、アプリの自動切り抜きで文字が取り残されないよう、セリフをキャラのすぐそばに置いて「ひとかたまり」に描く
 
 ## 仕様の出典
 

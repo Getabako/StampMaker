@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LINEスタンプメーカー 〜売れるスタンプを企画から書き出しまで〜</title>
+<title>スタンプメーカー 〜LINE と Messenger のスタンプを作る〜</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,17 +30,23 @@
   <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
   <symbol id="i-emoji" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13v2H6"/><path d="M9 8h6M9 12h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 10.5h10.2L20 7H7"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.6a5 5 0 0 1 4.5 5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></symbol>
 </svg>
 
 <header class="site-header">
-  <h1>LINEスタンプメーカー</h1>
-  <p class="subtitle">キャラクターの絵 1 枚から、スタンプ一式を作ります</p>
+  <h1>スタンプメーカー</h1>
+  <p class="subtitle">LINE と Messenger のスタンプを作る</p>
 </header>
 
 <nav class="tabs" id="tabs">
   <button class="tab active" data-view="make"><svg class="ic"><use href="#i-brush"/></svg>作る</button>
-  <button class="tab" data-view="list"><svg class="ic"><use href="#i-list"/></svg>セットの一覧</button>
-  <button class="tab" data-view="chars"><svg class="ic"><use href="#i-user"/></svg>キャラクター</button>
+  <button class="tab" data-view="list"><svg class="ic"><use href="#i-grid"/></svg>作ったもの</button>
+  <button class="tab" data-view="chars"><svg class="ic"><use href="#i-user"/></svg>キャラ</button>
   <button class="tab" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg>設定</button>
 </nav>
 
@@ -57,101 +63,159 @@
   </div>
   <div id="env-warning" class="warning-box hidden"></div>
 
+  <!-- いまどの段階か（押せない表示） -->
+  <ol class="stages" id="stages" aria-label="進み方">
+    <li data-stage="1"><span class="sn">1</span><svg class="ic"><use href="#i-image"/></svg><span class="sl">絵を入れる</span></li>
+    <li data-stage="2"><span class="sn">2</span><svg class="ic"><use href="#i-spark"/></svg><span class="sl">作る</span></li>
+    <li data-stage="3"><span class="sn">3</span><svg class="ic"><use href="#i-download"/></svg><span class="sl">保存して使う</span></li>
+  </ol>
+
   <!-- ===== 作る ===== -->
   <section class="view" id="view-make">
     <section class="card">
-      <div class="row-between">
-        <h2><span class="num">1</span>キャラクターを選ぶ</h2>
-        <button type="button" id="btn-goto-chars" class="ghost small"><svg class="ic"><use href="#i-plus"/></svg>自分のキャラを登録</button>
+      <h2><span class="num">1</span>どこで使う？</h2>
+      <div class="dest-grid" id="dest-grid">
+        <button type="button" class="dest line" data-dest="line">
+          <span class="pick-mark"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="dest-art" aria-hidden="true">
+            <span class="talk"><i></i><i class="s"></i></span>
+            <img src="/characters/mobuta/reference.png" alt="">
+            <svg class="brand" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="12" fill="#2f8f4e"/><ellipse cx="24" cy="22" rx="14" ry="11" fill="#fff"/><path d="M19 30l-1.5 8 9-6.5z" fill="#fff"/></svg>
+          </span>
+          <span class="dest-name">LINE</span>
+          <span class="dest-sub"><svg class="ic"><use href="#i-cart"/></svg>売る・申請する</span>
+        </button>
+        <button type="button" class="dest messenger" data-dest="messenger">
+          <span class="pick-mark"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="dest-art" aria-hidden="true">
+            <span class="talk"><i></i><i class="s"></i></span>
+            <img src="/characters/ashura/reference.png" alt="">
+            <svg class="brand" viewBox="0 0 48 48"><defs><linearGradient id="mg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0a7cff"/><stop offset="1" stop-color="#8a4dff"/></linearGradient></defs><ellipse cx="24" cy="22" rx="21" ry="19" fill="url(#mg)"/><path d="M10 35l-1 10 10-5z" fill="url(#mg)"/><path d="M11 28l8-10 6 5 8-6-8 11-6-5z" fill="#fff"/></svg>
+          </span>
+          <span class="dest-name">Messenger</span>
+          <span class="dest-sub"><svg class="ic"><use href="#i-people"/></svg>仲間と使う</span>
+        </button>
       </div>
-      <div class="char-grid" id="char-pick"></div>
-      <p class="note">何人か選ぶと、掛け合いのセットになります（20 人まで）。</p>
     </section>
 
     <section class="card">
-      <h2><span class="num">2</span>種類と個数</h2>
-      <div class="kind-grid" id="kind-grid"></div>
-      <div class="form-grid">
-        <div class="field">
-          <label for="f-count">個数</label>
-          <select id="f-count"></select>
+      <h2><span class="num">2</span>キャラクター</h2>
+      <div class="char-grid" id="char-pick"></div>
+      <!-- 絵を入れる（自分のキャラクターを登録） -->
+      <div class="add-panel hidden" id="add-panel">
+        <div class="pick-row">
+          <img id="c-preview" class="pick-preview hidden" alt="">
+          <button type="button" id="c-pick" class="ghost"><svg class="ic"><use href="#i-image"/></svg>画像を選ぶ</button>
+          <span id="c-file-name" class="note">PNG を 1 枚</span>
         </div>
-        <div class="field">
-          <label for="f-textmode">文字</label>
-          <select id="f-textmode">
-            <option value="with">全部にセリフを入れる（おすすめ）</option>
-            <option value="mixed">7 割セリフ・3 割文字なし</option>
-            <option value="none">文字なし（表情だけ）</option>
-          </select>
+        <input type="file" id="c-file" accept="image/png" class="hidden">
+        <div class="form-grid">
+          <div class="field">
+            <label for="c-name">名前</label>
+            <input type="text" id="c-name" placeholder="例）ぽんた">
+          </div>
+          <div class="field">
+            <label for="c-speech">話し方（なくても可）</label>
+            <input type="text" id="c-speech" placeholder="例）のんびり。語尾は「〜だぽん」">
+          </div>
+          <div class="field wide">
+            <label for="c-desc">見た目（なくても可）</label>
+            <input type="text" id="c-desc" placeholder="例）茶色いたぬき。頭に葉っぱ、赤いマフラー">
+          </div>
         </div>
-        <div class="field hidden" id="f-frames-wrap">
-          <label for="f-frames">アニメのコマ数</label>
-          <select id="f-frames">
-            <option value="5">5 コマ（速い）</option>
-            <option value="6" selected>6 コマ</option>
-            <option value="8">8 コマ（なめらか・時間がかかる）</option>
-          </select>
+        <div class="actions">
+          <button type="button" id="btn-add-char" class="primary"><svg class="ic"><use href="#i-check"/></svg>登録する</button>
+          <button type="button" id="btn-add-cancel" class="ghost"><svg class="ic"><use href="#i-x"/></svg>やめる</button>
+          <span id="char-msg" class="note"></span>
         </div>
       </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span><span id="kind-title">種類と個数</span></h2>
+      <div class="kind-grid" id="kind-grid"></div>
+      <div class="count-grid" id="count-grid"></div>
       <p class="note" id="kind-hint"></p>
     </section>
 
     <section class="card">
-      <h2><span class="num">3</span>テーマ</h2>
-      <div class="form-grid">
-        <div class="field wide">
-          <label for="f-theme">どんな場面で使うスタンプか</label>
-          <input type="text" id="f-theme" placeholder="例）毎日使える返事とあいさつ / 仕事の連絡 / 子育て中の親同士 / AI と一緒に働く人">
-        </div>
-        <div class="field">
-          <label for="f-audience">使う人</label>
-          <input type="text" id="f-audience" placeholder="例）20〜40 代の会社員 / 家族 LINE">
-        </div>
-        <div class="field">
-          <label for="f-tone">雰囲気</label>
-          <input type="text" id="f-tone" placeholder="例）ゆるくてかわいい / 元気 / シュール">
-        </div>
-        <div class="field wide">
-          <label for="f-phrases">入れたいセリフ（「,」で区切る）</label>
-          <input type="text" id="f-phrases" placeholder="例）了解のじゃ, おつかれ, 今向かってる">
-        </div>
-        <div class="field wide">
-          <label for="f-notes">そのほかの要望（なくても可）</label>
-          <textarea id="f-notes" rows="3" placeholder="例）小物にノート PC を多めに / 季節感は入れない / 2 人の掛け合いを多めに"></textarea>
-        </div>
-        <div class="field">
-          <label for="f-title">タイトル（空ならおまかせ）</label>
-          <input type="text" id="f-title" placeholder="例）モブ太のまいにちスタンプ">
-        </div>
-        <div class="field">
-          <label for="f-auto">進め方</label>
-          <select id="f-auto">
-            <option value="plan">セリフの一覧を見てから描く</option>
-            <option value="auto">最後まで一気に作る</option>
-          </select>
-        </div>
+      <h2><span class="num">4</span>どんなスタンプ？</h2>
+      <div class="field">
+        <label for="f-theme">使う場面</label>
+        <input type="text" id="f-theme" placeholder="例）毎日のあいさつと返事">
       </div>
+      <div class="chips" id="theme-chips">
+        <button type="button" class="chip" data-v="毎日のあいさつと返事">あいさつ</button>
+        <button type="button" class="chip" data-v="仕事の連絡と返事">仕事</button>
+        <button type="button" class="chip" data-v="お店からお客さんへのお知らせとお礼">お店</button>
+        <button type="button" class="chip" data-v="家族や友だちとのやり取り">家族・友だち</button>
+      </div>
+      <div class="field" style="margin-top:1rem">
+        <label for="f-phrases">入れたいセリフ（なくても可）</label>
+        <input type="text" id="f-phrases" placeholder="例）ありがとう, おつかれさま">
+      </div>
+      <details class="more">
+        <summary><svg class="ic"><use href="#i-down"/></svg>こまかく決める</summary>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-audience">使う相手</label>
+            <input type="text" id="f-audience" placeholder="例）仕事仲間 / 友だち">
+          </div>
+          <div class="field">
+            <label for="f-tone">雰囲気</label>
+            <input type="text" id="f-tone" placeholder="例）ゆるくてかわいい">
+          </div>
+          <div class="field">
+            <label for="f-textmode">文字</label>
+            <select id="f-textmode">
+              <option value="with">全部にセリフを入れる</option>
+              <option value="mixed">7 割だけセリフを入れる</option>
+              <option value="none">文字なし（表情だけ）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-auto">進め方</label>
+            <select id="f-auto">
+              <option value="plan">セリフを見てから描く</option>
+              <option value="auto">最後まで一気に作る</option>
+            </select>
+          </div>
+          <div class="field hidden" id="f-frames-wrap">
+            <label for="f-frames">動きのコマ数</label>
+            <select id="f-frames">
+              <option value="5">5 コマ（速い）</option>
+              <option value="6" selected>6 コマ</option>
+              <option value="8">8 コマ（なめらか）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-title">タイトル（空ならおまかせ）</label>
+            <input type="text" id="f-title" placeholder="例）ぽんたのまいにちスタンプ">
+          </div>
+          <div class="field wide">
+            <label for="f-notes">そのほかの要望</label>
+            <input type="text" id="f-notes" placeholder="例）季節の小物は入れない">
+          </div>
+        </div>
+      </details>
       <div class="actions">
-        <button type="button" id="btn-submit" class="primary"><svg class="ic"><use href="#i-spark"/></svg><span id="btn-submit-label">企画を作る</span></button>
+        <button type="button" id="btn-submit" class="primary big"><svg class="ic"><use href="#i-spark"/></svg><span id="btn-submit-label">セリフを考える</span></button>
         <span id="submit-note" class="note"></span>
       </div>
     </section>
 
-    <section class="card">
+    <section class="card hidden" id="jobs-card">
       <h2>進み具合</h2>
-      <div id="jobs" class="jobs"><p class="note">まだ何も作っていません。</p></div>
+      <div id="jobs" class="jobs"></div>
     </section>
   </section>
 
-  <!-- ===== セットの一覧 ===== -->
+  <!-- ===== 作ったもの ===== -->
   <section class="view hidden" id="view-list">
     <section class="card">
       <div class="row-between">
-        <h2>作ったセット</h2>
-        <div>
-          <button type="button" id="btn-reload-list" class="ghost"><svg class="ic"><use href="#i-refresh"/></svg>更新</button>
-          <button type="button" id="btn-open-data-list" class="ghost"><svg class="ic"><use href="#i-folder"/></svg>保存フォルダを開く</button>
-        </div>
+        <h2>作ったもの</h2>
+        <button type="button" id="btn-open-data-list" class="ghost small"><svg class="ic"><use href="#i-folder"/></svg>フォルダ</button>
       </div>
       <div id="set-list" class="set-list"></div>
     </section>
@@ -159,75 +223,36 @@
 
   <!-- ===== 詳細 ===== -->
   <section class="view hidden" id="view-detail">
-    <button type="button" id="btn-back" class="ghost"><svg class="ic"><use href="#i-back"/></svg>一覧へ戻る</button>
+    <button type="button" id="btn-back" class="ghost"><svg class="ic"><use href="#i-back"/></svg>もどる</button>
     <div id="detail"></div>
   </section>
 
   <!-- ===== キャラクター ===== -->
   <section class="view hidden" id="view-chars">
     <section class="card">
-      <h2>登録済みのキャラクター</h2>
+      <div class="row-between">
+        <h2>キャラクター</h2>
+        <button type="button" id="btn-goto-add" class="primary small"><svg class="ic"><use href="#i-plus"/></svg>絵を入れる</button>
+      </div>
       <div class="char-grid" id="char-list"></div>
-    </section>
-    <section class="card">
-      <h2>キャラクターを追加</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label for="c-name">名前</label>
-          <input type="text" id="c-name" placeholder="例）ぽんた">
-        </div>
-        <div class="field">
-          <label>キャラクターの絵（PNG 1 枚）</label>
-          <div class="pick-row">
-            <img id="c-preview" class="pick-preview hidden" alt="">
-            <button type="button" id="c-pick" class="ghost"><svg class="ic"><use href="#i-image"/></svg>画像を選ぶ</button>
-            <span id="c-file-name" class="note"></span>
-          </div>
-          <input type="file" id="c-file" accept="image/png" class="hidden">
-        </div>
-        <div class="field wide">
-          <label for="c-desc">見た目の説明（絵を描く人に伝えるつもりで）</label>
-          <textarea id="c-desc" rows="3" placeholder="例）茶色いたぬきの 2 頭身キャラ。緑の葉っぱを頭に乗せ、赤いマフラー。太い輪郭線のアニメ塗り。"></textarea>
-        </div>
-        <div class="field wide">
-          <label for="c-speech">話し方（セリフ作りに使う）</label>
-          <input type="text" id="c-speech" placeholder="例）語尾は「〜だぽん」。のんびり。">
-        </div>
-      </div>
-      <div class="actions">
-        <button type="button" id="btn-add-char" class="primary"><svg class="ic"><use href="#i-plus"/></svg>追加する</button>
-        <span id="char-msg" class="note"></span>
-      </div>
     </section>
   </section>
 
   <!-- ===== 設定 ===== -->
   <section class="view hidden" id="view-settings">
     <section class="card">
+      <h2>準備</h2>
+      <div id="env-check"></div>
+    </section>
+    <section class="card">
       <h2>設定</h2>
       <div class="form-grid">
         <div class="field wide">
-          <label for="s-datadir">作ったものの保存先</label>
+          <label for="s-datadir">保存先</label>
           <input type="text" id="s-datadir">
         </div>
         <div class="field">
-          <label for="s-creator">クリエイター名（申請メモに入れる）</label>
-          <input type="text" id="s-creator" placeholder="例）if-juku">
-        </div>
-        <div class="field">
-          <label for="s-copyright">コピーライト（英数字のみ）</label>
-          <input type="text" id="s-copyright" placeholder="例）(C) 2026 if-juku">
-        </div>
-        <div class="field">
-          <label for="s-workurl">作品が確認できるURL（LINE 登録画面へ一括入力）</label>
-          <input type="text" id="s-workurl" placeholder="例）キャラクターが載っている自分のサイトのURL">
-        </div>
-        <div class="field">
-          <label for="s-reviewnote">その他、補足事項（LINE 登録画面へ一括入力）</label>
-          <input type="text" id="s-reviewnote" placeholder="例）〇〇は自作のオリジナルキャラクターです。">
-        </div>
-        <div class="field">
-          <label for="s-batch">まとめて描く枚数</label>
+          <label for="s-batch">まとめて描く数</label>
           <select id="s-batch"><option value="3">3</option><option value="5">5</option><option value="8">8</option></select>
         </div>
         <div class="field">
@@ -235,33 +260,48 @@
           <select id="s-parallel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
         </div>
         <div class="field">
-          <label for="s-check">描いたあとの点検（文字やキャラの崩れ）</label>
+          <label for="s-check">描いたあとの点検</label>
           <select id="s-check"><option value="1">する（おすすめ）</option><option value="0">しない（速い）</option></select>
         </div>
         <div class="field">
-          <label for="s-model">AI のモデル（空欄がおすすめ）</label>
-          <input type="text" id="s-model" placeholder="空欄のまま">
+          <label for="s-model">AI のモデル</label>
+          <input type="text" id="s-model" placeholder="空欄がおすすめ">
+        </div>
+      </div>
+      <h3>LINE の申請に使う言葉</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="s-creator">クリエイター名</label>
+          <input type="text" id="s-creator" placeholder="例）if-juku">
+        </div>
+        <div class="field">
+          <label for="s-copyright">コピーライト（英数字）</label>
+          <input type="text" id="s-copyright" placeholder="例）(C) 2026 if-juku">
+        </div>
+        <div class="field">
+          <label for="s-workurl">作品が確認できる URL</label>
+          <input type="text" id="s-workurl" placeholder="例）キャラクターが載っているページ">
+        </div>
+        <div class="field">
+          <label for="s-reviewnote">補足事項</label>
+          <input type="text" id="s-reviewnote" placeholder="例）自作のオリジナルキャラクターです。">
         </div>
       </div>
       <div class="actions">
         <button type="button" id="btn-save-settings" class="primary"><svg class="ic"><use href="#i-check"/></svg>保存</button>
-        <button type="button" id="btn-open-data" class="ghost"><svg class="ic"><use href="#i-folder"/></svg>保存フォルダを開く</button>
+        <button type="button" id="btn-open-data" class="ghost"><svg class="ic"><use href="#i-folder"/></svg>フォルダ</button>
         <span id="settings-msg" class="note"></span>
       </div>
-      <p class="note">設定ファイル: <span id="config-path"></span></p>
     </section>
     <section class="card">
-      <h2>準備ができているか</h2>
-      <div id="env-check"></div>
-    </section>
-    <section class="card">
-      <h2>LINE の決まり（自動で合わせます）</h2>
+      <h2>大きさの決まり</h2>
       <ul class="spec-list" id="spec-list"></ul>
-      <p class="note">申請は <a href="https://creator.line.me/ja/" target="_blank" rel="noopener">LINE Creators Market</a> から。できあがった ZIP をそのままアップロードします。AI で作ったことを、申請の画面で申告してください。</p>
+      <p class="note">LINE の申請は <a href="https://creator.line.me/ja/" target="_blank" rel="noopener">LINE Creators Market</a> から。AI で作ったことを申告します。</p>
     </section>
   </section>
 </main>
 
+<div id="toast" class="toast hidden" role="status"></div>
 <footer class="site-footer"></footer>
 <script src="js/app.js"></script>
 </body>
